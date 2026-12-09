@@ -35,7 +35,7 @@ The **beta 0.1** (email, website, GDPR/NIS2 questionnaires and reports) is in [R
 To prepare a release: set `<Version>` in `Directory.Build.props`, write `docs/releases/v<Version>.md`, push the tag `v<Version>`; the [Release workflow](.github/workflows/release.yml) tests, builds the four executables and creates a **draft** pre-release to be published by hand.
 
 ## Project status
-In development, towards the beta of 1 December 2026. See the [roadmap](docs/03-roadmap.md), the [functional specification](docs/00-functional-spec.md) and the weekly [build journal](docs/journal/README.md).
+Beta 0.1 out since 1 December 2026; v0.2 (local network) in development, v1.0 by 15 December 2026. See the [roadmap](docs/03-roadmap.md), the [functional specification](docs/00-functional-spec.md) and the weekly [build journal](docs/journal/README.md).
 
 | Area | Status |
 |---|---|
@@ -43,10 +43,13 @@ In development, towards the beta of 1 December 2026. See the [roadmap](docs/03-r
 | 🔒 Websites (HTTPS, certificate, security headers, cookies, security.txt) | ✅ working — 15 passive checks, `scudo scan --web` |
 | 🔒 Websites: TLS versions and ciphers, CMS, cookies before consent | 🗓️ after the beta |
 | 📋 GDPR/NIS2 questionnaires, HTML/PDF/JSON report | ✅ working — `--gdpr`, `--nis2`, `--report` |
-| 🌐 Local network, CVE database, 📶 Wi-Fi, 🔵 Bluetooth | 🗓️ after the beta (v0.2, v0.3) |
+| 🌐 Local network: which networks may be probed ([ADR-009](docs/decisions/ADR-009-local-network-scope-and-v0.2-content.md)) | 🚧 in development (v0.2) — the scope rule is written and tested, the `--network` command is not there yet |
+| 🌐 Local network: devices, ports, services, UPnP | 🗓️ v0.2 |
+| 🧩 CVE database (NVD, CISA KEV, EPSS) | 🗓️ v1.0 |
+| 📶 Wi-Fi, 🔵 Bluetooth | 🗓️ v0.3 |
 
 ## Try the email checks (from source)
-Until the beta executables are out, the email checks run from the source code (see *Build from source* below):
+With the beta executable, use `scudo` instead of `dotnet run --project src/ScudoDigitale.Cli --`. From the source code (see *Build from source* below):
 ```bash
 dotnet run --project src/ScudoDigitale.Cli -- scan --mail example.com
 dotnet run --project src/ScudoDigitale.Cli -- scan --mail example.com --dkim-selector myselector   # your own DKIM selector
