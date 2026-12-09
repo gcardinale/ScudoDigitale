@@ -22,8 +22,8 @@ namespace ScudoDigitale.Checks.Network;
 /// <list type="number">
 /// <item>it is a valid IPv4 range (<see cref="Ipv4Range.TryParse"/>);</item>
 /// <item>it lies entirely inside the private ranges of RFC 1918;</item>
-/// <item>it is not larger than <c>/22</c> (<see cref="MinimumPrefixLength"/>), so a scan cannot
-/// grow into a large company network by mistake;</item>
+/// <item>it is not larger than <c>/22</c> (<see cref="MinimumPrefixLength"/>). The limit applies to
+/// each target: the total size of a run is capped where the targets are declared;</item>
 /// <item>it lies entirely inside a network this computer is attached to, read when the check asks.</item>
 /// </list>
 /// Every other target is refused: domains need their own ownership proof.
@@ -46,8 +46,10 @@ public sealed class LocalNetworkScopeGuard : IScopeGuard
 
     /// <inheritdoc />
     /// <remarks>
-    /// The attached networks are read at every call, so a computer that changes network during the
-    /// run is not allowed to probe the network it has left. If they cannot be read the exception
+    /// The attached networks are read at every call, that is before each check on each target, so a
+    /// computer that changes network during the run is not allowed to start probing the network it
+    /// has left. A check already running is not stopped. The read is synchronous and is not bounded
+    /// by the engine's timeout. If they cannot be read the exception
     /// reaches <see cref="CheckEngine"/>, which refuses the check and reports why.
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="target"/> is <see langword="null"/>.</exception>

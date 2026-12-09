@@ -21,8 +21,10 @@ namespace ScudoDigitale.Checks.Network;
 public interface ILocalSubnetSource
 {
     /// <summary>
-    /// Returns the networks of the adapters that are up, without duplicates. Loopback, tunnel and
-    /// point-to-point adapters (VPNs, dial-up) are left out: their networks are not the user's LAN.
+    /// Returns the networks of the adapters that are up, without duplicates. Adapters that the system
+    /// reports as loopback, tunnel or point-to-point are left out. Many VPN clients present an
+    /// adapter of another type (FortiClient and OpenVPN TAP as Ethernet, WireGuard with a type
+    /// .NET does not name), and those are NOT recognized as VPNs (ADR-009).
     /// </summary>
     /// <returns>The attached networks; empty when there are none.</returns>
     IReadOnlyList<Ipv4Range> GetSubnets();
