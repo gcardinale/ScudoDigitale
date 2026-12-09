@@ -1,0 +1,72 @@
+// ╔═══════════════════════════════════════════════════════════════╗
+// ║   ███████╗ ██████╗██╗   ██╗██████╗  ██████╗                   ║
+// ║   ██╔════╝██╔════╝██║   ██║██╔══██╗██╔═══██╗                  ║
+// ║   ███████╗██║     ██║   ██║██║  ██║██║   ██║                  ║
+// ║   ╚════██║██║     ██║   ██║██║  ██║██║   ██║                  ║
+// ║   ███████║╚██████╗╚██████╔╝██████╔╝╚██████╔╝  D I G I T A L E ║
+// ║   ╚══════╝ ╚═════╝ ╚═════╝ ╚═════╝  ╚═════╝                   ║
+// ║   Security check: network, Wi-Fi, websites, email, Bluetooth, ║
+// ║   GDPR and NIS2.   © 2026 Gaetano Cardinale — gcardinale.it   ║
+// ╠═══════════════════════════════════════════════════════════════╣
+// ║ SPDX-License-Identifier: AGPL-3.0-or-later                    ║
+// ║ Attribution required (AGPL sec. 7(b)): see NOTICE file        ║
+// ╚═══════════════════════════════════════════════════════════════╝
+
+using System.Net;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
+
+namespace ScudoDigitale.Checks.Network;
+
+/// <summary>
+/// Reads the attached networks from the operating system through
+/// <see cref="NetworkInterface.GetAllNetworkInterfaces"/>, which .NET implements on Windows, Linux
+/// and macOS alike, so no per-system implementation is needed.
+/// </summary>
+public sealed class SystemLocalSubnetSource : ILocalSubnetSource
+{
+    private static readonly NetworkInterfaceType[] ExcludedTypes =
+    [
+        NetworkInterfaceType.Loopback,
+        NetworkInterfaceType.Tunnel,
+        NetworkInterfaceType.Ppp,
+    ];
+
+    /// <inheritdoc />
+    /// <exception cref="NetworkInformationException">The operating system refused to list the adapters.</exception>
+    public IReadOnlyList<Ipv4Range> GetSubnets() =>
+        Select(NetworkInterface.GetAllNetworkInterfaces().Select(Describe));
+
+    /// <summary>
+    /// Keeps the IPv4 networks of the adapters that are up and are neither loopback, tunnel nor
+    /// point-to-point. An address with a prefix of 0 is ignored: some systems report 0 when the
+    /// prefix is unknown, and a <c>/0</c> network would make every private range look local.
+    /// </summary>
+    /// <param name="adapters">The adapters as the system describes them.</param>
+    /// <returns>The networks, without duplicates, in the order found.</returns>
+    internal static IReadOnlyList<Ipv4Range> Select(IEnumerable<AdapterInfo> adapters) =>
+        adapters
+            .Where(a => a.Status == OperationalStatus.Up && !ExcludedTypes.Contains(a.Type))
+            .SelectMany(a => a.Addresses)
+            .Where(u => u.Address.AddressFamily == AddressFamily.InterNetwork && u.PrefixLength is > 0 and <= 32)
+            .Select(u => Ipv4Range.FromAddress(u.Address, u.PrefixLength))
+            .Distinct()
+            .ToArray();
+
+    private static AdapterInfo Describe(NetworkInterface adapter) =>
+        new(
+            adapter.OperationalStatus,
+            adapter.NetworkInterfaceType,
+            [.. adapter.GetIPProperties().UnicastAddresses.Select(u => new UnicastInfo(u.Address, u.PrefixLength))]);
+
+    /// <summary>What matters of an adapter, so the selection can be tested without real adapters.</summary>
+    /// <param name="Status">Whether the adapter is up.</param>
+    /// <param name="Type">Kind of adapter.</param>
+    /// <param name="Addresses">Its unicast addresses.</param>
+    internal sealed record AdapterInfo(OperationalStatus Status, NetworkInterfaceType Type, IReadOnlyList<UnicastInfo> Addresses);
+
+    /// <summary>A unicast address of an adapter.</summary>
+    /// <param name="Address">The address.</param>
+    /// <param name="PrefixLength">Length of its network prefix as the system reports it.</param>
+    internal sealed record UnicastInfo(IPAddress Address, int PrefixLength);
+}

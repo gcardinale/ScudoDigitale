@@ -20,7 +20,7 @@
 |---|---|---|---|---|
 | **1** | **v0.0 — skeleton** | solution, empty projects, `Core` with `ICheck`, `Finding`, `Severity`, `Confidence`, `Profile`, `ScopeDeclaration`, `IScopeGuard`, `Attribution`; `build/check-headers.ps1`; GitHub Actions (build + test + coverage on Windows/Linux/macOS) | — | CI green on all 3 systems, `Core` contracts 100% tested |
 | **2-4** | **v0.1 — passive, released as beta** | `Checks.Email`, `Checks.Web` (passive + indicative GDPR), `Compliance` (GDPR/NIS2 in JSON), `Reporting` (HTML/PDF/JSON), `Cli`; **single-file executables for Windows, Linux and macOS (x64) with SHA-256, GitHub pre-release** | 4 worktrees: Email · Web · Compliance · Reporting; legal verification of references in a separate session | complete report on a real domain and on a test domain, coverage >90%, executables run on a clean PC |
-| **5-8** | **v0.2 — network and CVE** | `Vulnerabilities` (NVD/KEV/EPSS/OSV in SQLite), `Checks.Network`, domain ownership proof + active web checks, minimal Avalonia `App` (guided procedure + report opening) | 3 worktrees: Vulnerabilities · Network · App | real LAN scan with at least one linked CVE and correct confidence |
+| **5-8** | **v0.2 — network** (CVE in v1.0, ADR-009) | `Vulnerabilities` (NVD/KEV/EPSS/OSV in SQLite), `Checks.Network`, domain ownership proof + active web checks, minimal Avalonia `App` (guided procedure + report opening) | 3 worktrees: Vulnerabilities · Network · App | real LAN scan with at least one linked CVE and correct confidence |
 | **9-11** | **v0.3 — wireless** | `Checks.Wireless`: Wi-Fi (3 systems) and Bluetooth (Windows + Linux) | 2 worktrees: Wi-Fi · Bluetooth | test BT devices and Wi-Fi networks classified correctly |
 | **12-14** | **v1.0 — public** | security and code review, executables extended to 6 platforms (x64 + arm64), SHA-256 + provenance attestation, final README, signing request to SignPath Foundation | — | downloadable release on GitHub, download page published, by 15/12/2026 |
 
@@ -52,6 +52,8 @@ In this order: Bluetooth on macOS → comparison between two reports → Have I 
 - [x] `Cli`: questionnaires (`--profile`, `--company`, `--gdpr`, `--nis2`, `--answers`) (25/11/2026)
 - [x] Release workflow: single-file executables for Windows, Linux, macOS x64 and arm64 (Apple Silicon, added because it is most Macs today), SHA-256, draft pre-release (28/11/2026)
 - [ ] v0.1 passive, published as beta 0.1 (01/12/2026)
-- [ ] v0.2 network and CVE
+- [ ] v0.2 network: content fixed by [ADR-009](decisions/ADR-009-local-network-scope-and-v0.2-content.md) (09/12/2026); CVE matching (NVD by CPE, KEV, EPSS) moved to v1.0
+  - [x] `LocalNetworkScopeGuard`: private range, at most /22, inside the network of an adapter that is up (09/12/2026)
+  - [ ] CLI `--network`, discovery (TCP connect, ARP, SSDP, mDNS), ports, services, UPnP IGD
 - [ ] v0.3 wireless
 - [ ] v1.0 public (by 15/12/2026)
