@@ -1,7 +1,7 @@
 # Checks.Wireless — status
 
 - **Content:** Wi-Fi and Bluetooth
-- **Release:** v0.3
+- **Release:** v1.1 (moved from v0.3 on 11/12/2026, see `docs/03-roadmap.md`)
 - **Status:** ⚪ not started (empty project and test project created in v0.0)
 - **Test coverage:** —
 

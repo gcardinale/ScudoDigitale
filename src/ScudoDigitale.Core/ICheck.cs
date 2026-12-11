@@ -42,6 +42,20 @@ public interface ICheck
     ScopeRequirement Scope { get; }
 
     /// <summary>
+    /// Whether the check only lists what it finds (the devices on a network, for example) without
+    /// judging any security measure. Such a check, even when it runs, is no evidence for the
+    /// technical questions of the questionnaires (GDPR art. 32). Default <see langword="false"/>.
+    /// </summary>
+    bool IsInventory => false;
+
+    /// <summary>
+    /// How long the check may take when it needs more than <see cref="CheckEngineOptions.CheckTimeout"/>
+    /// (a port scan of a large network). The engine uses the longer of the two, at most
+    /// <see cref="CheckEngineOptions.MaxCheckTimeout"/>. Default <see langword="null"/>: the engine's limit.
+    /// </summary>
+    TimeSpan? Timeout => null;
+
+    /// <summary>
     /// Runs the check against <see cref="CheckContext.Target"/>.
     /// </summary>
     /// <param name="context">Target, profile and scope declaration.</param>

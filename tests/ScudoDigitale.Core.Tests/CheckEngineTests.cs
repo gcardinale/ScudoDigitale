@@ -43,6 +43,17 @@ public class CheckEngineTests
     }
 
     [Fact]
+    public async Task RunAsync_WhenACheckOnlyListsWhatItFinds_ShouldSayItInItsRun()
+    {
+        var mail = FakeCheck.Returning("MAIL-SPF-001", TargetKind.Domain, Nothing);
+        var engine = new CheckEngine(FakeScopeGuard.Allowing());
+
+        var runs = await engine.RunAsync([mail, new InventoryCheck()], Individual, Make.Scope(Domain), TestContext.Current.CancellationToken);
+
+        Assert.Equal([("MAIL-SPF-001", false), ("MAIL-INV-001", true)], runs.Select(r => (r.CheckId, r.IsInventory)));
+    }
+
+    [Fact]
     public async Task RunAsync_WhenChecksMatchSomeTargets_ShouldRunEachCheckOnlyOnTargetsOfItsKind()
     {
         var mail = FakeCheck.Returning("MAIL-SPF-001", TargetKind.Domain, Nothing);
@@ -239,6 +250,30 @@ public class CheckEngineTests
         var runs = await engine.RunAsync([polite], Individual, Make.Scope(Domain), TestContext.Current.CancellationToken);
 
         Assert.Equal("The check did not finish within 0.05 seconds.", Assert.IsType<CheckResult.Failed>(runs[0].Result).Error);
+    }
+
+    [Theory(Timeout = 10_000)]
+    // -1: the check never ends on its own, so the limit decides alone (no race on a slow CI machine).
+    [InlineData(null, -1, "The check did not finish within 0.1 seconds.")]
+    [InlineData(50, -1, "The check did not finish within 0.1 seconds.")]
+    [InlineData(3_000, 200, null)]
+    [InlineData(300, -1, "The check did not finish within 0.3 seconds.")]
+    public async Task RunAsync_WhenACheckAsksForMoreTime_ShouldGiveItTheLongerLimitOnly(int? askedMilliseconds, int takesMilliseconds, string? error)
+    {
+        using var _ = new UiCulture("en-US");
+        var slow = new FakeCheck("MAIL-SPF-001", TargetKind.Domain, async (_, token) =>
+        {
+            await Task.Delay(takesMilliseconds, token);
+            return Nothing;
+        })
+        {
+            Timeout = askedMilliseconds is { } asked ? TimeSpan.FromMilliseconds(asked) : null,
+        };
+        var engine = new CheckEngine(FakeScopeGuard.Allowing(), new CheckEngineOptions { CheckTimeout = TimeSpan.FromMilliseconds(100) });
+
+        var runs = await engine.RunAsync([slow], Individual, Make.Scope(Domain), TestContext.Current.CancellationToken);
+
+        Assert.Equal(error, (runs[0].Result as CheckResult.Failed)?.Error);
     }
 
     [Fact(Timeout = 10_000)]

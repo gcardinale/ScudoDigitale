@@ -1,0 +1,304 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="DiscoveryTitle" xml:space="preserve">
+    <value>Dispositivi sulla rete locale</value>
+  </data>
+  <data name="DeviceTitle" xml:space="preserve">
+    <value>Dispositivo sulla rete: {0}</value>
+  </data>
+  <data name="ThisComputerTitle" xml:space="preserve">
+    <value>Questo computer: {0}</value>
+  </data>
+  <data name="EvidenceMac" xml:space="preserve">
+    <value>Indirizzo fisico {0}.</value>
+  </data>
+  <data name="EvidenceMacRandomized" xml:space="preserve">
+    <value>Indirizzo fisico {0}, scelto dal dispositivo stesso per riservatezza: da qui non si ricava il produttore.</value>
+  </data>
+  <data name="EvidenceNoMac" xml:space="preserve">
+    <value>Indirizzo fisico non noto.</value>
+  </data>
+  <data name="EvidenceAnswered" xml:space="preserve">
+    <value>Ha risposto a un tentativo di connessione sulla porta TCP {0}.</value>
+  </data>
+  <data name="EvidenceSilent" xml:space="preserve">
+    <value>Non ha risposto sulla porta TCP {0}, ma il sistema l'ha visto in rete negli ultimi minuti.</value>
+  </data>
+  <data name="EvidenceThisComputer" xml:space="preserve">
+    <value>L'indirizzo del computer che esegue il controllo: non viene sondato.</value>
+  </data>
+  <data name="DeviceFix" xml:space="preserve">
+    <value>Verifica di riconoscere questo dispositivo. Uno che non riconosci può essere un apparecchio dimenticato o qualcuno che usa la tua rete: cerca il suo indirizzo nell'elenco dei dispositivi collegati del router.</value>
+  </data>
+  <data name="InvalidNetwork" xml:space="preserve">
+    <value>'{0}' non è un intervallo di rete come 192.168.1.0/24.</value>
+  </data>
+  <data name="NeighborTableUnsupported" xml:space="preserve">
+    <value>su questo sistema non si può leggere la tabella ARP</value>
+  </data>
+  <data name="PartialListTitle" xml:space="preserve">
+    <value>Elenco dei dispositivi incompleto</value>
+  </data>
+  <data name="PartialListEvidence" xml:space="preserve">
+    <value>Non è stato possibile leggere la tabella ARP di questo computer ({0}): sono elencati solo i dispositivi che hanno risposto sulla porta TCP {1}, senza indirizzo fisico.</value>
+  </data>
+  <data name="NothingFoundTableNotRead" xml:space="preserve">
+    <value>Nessun dispositivo ha risposto sulla porta TCP {1} e non è stato possibile leggere la tabella ARP di questo computer ({0}): i dispositivi in rete non si possono elencare.</value>
+  </data>
+  <data name="TableProgramNotStarted" xml:space="preserve">
+    <value>{0} non è partito</value>
+  </data>
+  <data name="TableProgramFailed" xml:space="preserve">
+    <value>{0} è terminato con il codice {1}: {2}</value>
+  </data>
+  <data name="TableProgramTimedOut" xml:space="preserve">
+    <value>{0} non ha risposto entro {1} secondi</value>
+  </data>
+  <data name="NeighborTableNotRead" xml:space="preserve">
+    <value>il sistema non ne ha permesso la lettura</value>
+  </data>
+  <data name="AllBlocked" xml:space="preserve">
+    <value>Nessuno dei {0} tentativi di connessione è uscito da questo computer: probabilmente li ha fermati un firewall o un antivirus. I dispositivi in rete non si possono elencare; consenti al programma di collegarsi alla rete locale e ripeti il controllo.</value>
+  </data>
+  <data name="SomeBlockedEvidence" xml:space="preserve">
+    <value>{0} dei {1} tentativi di connessione sono stati fermati su questo computer, probabilmente da un firewall o da un antivirus: i dispositivi a quegli indirizzi possono mancare dall'elenco.</value>
+  </data>
+  <data name="VendorDownloadFailed" xml:space="preserve">
+    <value>Non è stato possibile scaricare {0} ({1}). L'elenco dei produttori precedente, se c'è, resta in uso.</value>
+  </data>
+  <data name="VendorDownloadTimedOut" xml:space="preserve">
+    <value>nessuna risposta in tempo</value>
+  </data>
+  <data name="VendorListUnreadable" xml:space="preserve">
+    <value>{0} è stato scaricato ma contiene solo {1} produttori nel formato atteso, meno di {2}: il download potrebbe essere incompleto o l'IEEE potrebbe aver cambiato il formato. L'elenco dei produttori precedente, se c'è, resta in uso.</value>
+  </data>
+  <data name="EvidenceMacMaker" xml:space="preserve">
+    <value>Indirizzo fisico {0} (produttore: {1}).</value>
+  </data>
+  <data name="MakersMissingTitle" xml:space="preserve">
+    <value>Produttori dei dispositivi non indicati</value>
+  </data>
+  <data name="MakersMissingEvidence" xml:space="preserve">
+    <value>L'elenco dei produttori non è stato scaricato, quindi i dispositivi sono indicati solo con l'indirizzo fisico.</value>
+  </data>
+  <data name="MakersMissingFix" xml:space="preserve">
+    <value>Esegui una volta "scudo db update": scarica dall'IEEE l'elenco dei produttori (circa 6 MB) e lo tiene su questo computer. Le scansioni non si collegano mai all'IEEE.</value>
+  </data>
+  <data name="VendorListMoved" xml:space="preserve">
+    <value>{0} è stato spostato su {1}. Il programma non lo segue, per collegarsi solo all'indirizzo dell'IEEE che dichiara: una versione più recente di Scudo Digitale conoscerà quello nuovo. L'elenco dei produttori precedente, se c'è, resta in uso.</value>
+  </data>
+  <data name="VendorListTooLarge" xml:space="preserve">
+    <value>{0} supera {1} MB, molto più di un elenco di produttori: non è stato salvato. L'elenco dei produttori precedente, se c'è, resta in uso.</value>
+  </data>
+  <data name="MakersOutdatedTitle" xml:space="preserve">
+    <value>Elenco dei produttori non aggiornato</value>
+  </data>
+  <data name="MakersOutdatedEvidence" xml:space="preserve">
+    <value>L'elenco dei produttori è stato scaricato il {0:d}, {1} giorni fa: i dispositivi messi in vendita dopo sono indicati senza produttore.</value>
+  </data>
+  <data name="MakersOutdatedFix" xml:space="preserve">
+    <value>Esegui "scudo db update" per scaricarlo di nuovo. Le scansioni non si collegano mai all'IEEE.</value>
+  </data>
+  <data name="OpenPortsTitle" xml:space="preserve">
+    <value>Porte aperte</value>
+  </data>
+  <data name="OpenPortsDeviceTitle" xml:space="preserve">
+    <value>Porte aperte su {0}</value>
+  </data>
+  <data name="OpenPortsDeviceEvidence" xml:space="preserve">
+    <value>Delle {0} porte comuni provate, accetta connessioni su: {1}.</value>
+  </data>
+  <data name="PortsIncompleteTitle" xml:space="preserve">
+    <value>Controllo delle porte incompleto</value>
+  </data>
+  <data name="PortsIncompleteEvidence" xml:space="preserve">
+    <value>Su {1} tentativi di connessione, {0} sono stati fermati su questo computer (firewall, antivirus o troppe connessioni aperte) e non hanno raggiunto la rete: alcune porte aperte potrebbero mancare.</value>
+  </data>
+  <data name="RiskyServicesTitle" xml:space="preserve">
+    <value>Servizi a rischio</value>
+  </data>
+  <data name="RiskyServiceTitle" xml:space="preserve">
+    <value>{0} aperto su {1}</value>
+  </data>
+  <data name="RiskyServiceEvidence" xml:space="preserve">
+    <value>Accetta connessioni su {0}.</value>
+  </data>
+  <data name="TelnetRisk" xml:space="preserve">
+    <value>Telnet trasmette in chiaro la password e tutto ciò che si digita: chi riesce a intercettare il traffico può leggerli. Router, telecamere e altri dispositivi con Telnet aperto sono il primo bersaglio di botnet come Mirai, che provano le password di fabbrica.</value>
+  </data>
+  <data name="TelnetFix" xml:space="preserve">
+    <value>Disattiva Telnet nelle impostazioni del dispositivo e usa SSH o il pannello web in HTTPS. Se non si può disattivare, aggiorna il firmware o sostituisci il dispositivo, e non inoltrare mai la sua porta sul router.</value>
+  </data>
+  <data name="FtpRisk" xml:space="preserve">
+    <value>FTP trasmette in chiaro nomi utente, password e file, a meno che il server non richieda TLS (FTPS). Qui si è vista solo la porta aperta, non se TLS è obbligatorio.</value>
+  </data>
+  <data name="FtpFix" xml:space="preserve">
+    <value>Usa SFTP o FTPS e disattiva l'FTP semplice; su un NAS, disattiva il servizio FTP se nessuno lo usa. Non inoltrare mai la sua porta sul router.</value>
+  </data>
+  <data name="RdpRisk" xml:space="preserve">
+    <value>Desktop remoto dà il pieno controllo del computer a chi accede. In una rete locale è la strada con cui un ransomware passa da un computer infetto agli altri, indovinando le password o sfruttando i difetti dei sistemi non aggiornati.</value>
+  </data>
+  <data name="RdpFix" xml:space="preserve">
+    <value>Disattiva Desktop remoto dove non serve. Dove serve, consentilo solo dai computer di chi amministra (firewall), richiedi l'autenticazione a livello di rete (NLA) e password robuste, tieni Windows aggiornato e non inoltrare mai la porta 3389 sul router.</value>
+  </data>
+  <data name="VncRisk" xml:space="preserve">
+    <value>VNC dà lo schermo e la tastiera del dispositivo a chi accede. Molti server VNC accettano password di al massimo 8 caratteri, e alcuni non cifrano il traffico.</value>
+  </data>
+  <data name="VncFix" xml:space="preserve">
+    <value>Disattiva VNC se non è usato. Altrimenti imposta una password robusta, consentilo solo dai computer che ne hanno bisogno e preferisci uno strumento di accesso remoto con cifratura e verifica in due passaggi. Non inoltrare mai la sua porta sul router.</value>
+  </data>
+  <data name="SmbRisk" xml:space="preserve">
+    <value>La condivisione di file (SMB) è normale su un NAS o su un computer che condivide cartelle, ma ogni cartella aperta a tutta la rete è alla portata di un ransomware, che cifra tutti i file che raggiunge.</value>
+  </data>
+  <data name="SmbFix" xml:space="preserve">
+    <value>Tieni la condivisione solo sui dispositivi che ne hanno bisogno, proteggi ogni cartella con una password e concedila al minor numero di utenti possibile, disattiva SMB versione 1 e non inoltrare mai le porte 139 e 445 sul router.</value>
+  </data>
+  <data name="PortsDevicesIncompleteEvidence" xml:space="preserve">
+    <value>L'elenco dei dispositivi è incompleto (vedi il controllo dei dispositivi): i dispositivi che mancano non sono stati provati.</value>
+  </data>
+  <data name="PortsNotTriedEvidence" xml:space="preserve">
+    <value>{0} dispositivi non sono stati provati: il controllo delle porte smette di avviarne di nuovi dopo {1:0.#} minuti, perché l'esecuzione finisca. Controllali con un intervallo più piccolo, per esempio un /24.</value>
+  </data>
+  <data name="PortsAllBlocked" xml:space="preserve">
+    <value>Tutti i {0} tentativi di connessione alle porte sono stati fermati su questo computer (firewall, antivirus o troppe connessioni aperte): nessuna porta ha potuto essere controllata.</value>
+  </data>
+  <data name="PortsDevicesFailed" xml:space="preserve">
+    <value>Non è stato possibile trovare i dispositivi, quindi nessuna porta è stata provata: {0}</value>
+  </data>
+  <data name="RiskyServicesIncomplete" xml:space="preserve">
+    <value>Non è stato trovato nessun servizio a rischio, ma non è stato possibile provare tutti i dispositivi e tutte le porte, quindi il controllo non può dire che non ce ne siano: {0}</value>
+  </data>
+  <data name="DockerRisk" xml:space="preserve">
+    <value>L'API di Docker senza TLS dà a chiunque la raggiunga il pieno controllo del computer: può avviare container che leggono e modificano ogni file del sistema.</value>
+  </data>
+  <data name="DockerFix" xml:space="preserve">
+    <value>Disattiva l'API TCP (di base è spenta) e gestisci Docker dal suo socket locale o via SSH; se deve essere raggiungibile in rete, proteggila con TLS e certificati client sulla porta 2376.</value>
+  </data>
+  <data name="AdbRisk" xml:space="preserve">
+    <value>Il debug Android in rete (ADB) permette a chiunque lo raggiunga di installare ed eseguire app sul dispositivo senza password. TV box e altri dispositivi Android lasciati con il debug attivo sono un bersaglio frequente delle botnet.</value>
+  </data>
+  <data name="AdbFix" xml:space="preserve">
+    <value>Disattiva il debug nelle opzioni sviluppatore del dispositivo. Se un TV box non lo permette, tienilo su una rete separata (per esempio il Wi-Fi ospiti) o sostituiscilo.</value>
+  </data>
+  <data name="DatabaseRisk" xml:space="preserve">
+    <value>{0} è un database che, in molte installazioni, risponde a chiunque senza password: chi lo raggiunge può leggere, modificare o cancellare i dati. Qui si è vista solo la porta aperta, non se chiede una password.</value>
+  </data>
+  <data name="DatabaseFix" xml:space="preserve">
+    <value>Se lo usano solo programmi dello stesso dispositivo, fallo rispondere solo lì (127.0.0.1). Altrimenti attiva la sua autenticazione e consentilo solo dai computer che ne hanno bisogno (firewall). Non inoltrare mai la sua porta sul router.</value>
+  </data>
+  <data name="EvidenceModel" xml:space="preserve">
+    <value>Modello: {0}, dalla sua descrizione UPnP.</value>
+  </data>
+  <data name="NamesIncompleteTitle" xml:space="preserve">
+    <value>Nomi incompleti</value>
+  </data>
+  <data name="NamesNotAskedEvidence" xml:space="preserve">
+    <value>A {0} dispositivi non è stato chiesto il nome: i nomi smettono di essere chiesti dopo {1:0.#} minuti, perché l'esecuzione finisca.</value>
+  </data>
+  <data name="UpnpTitle" xml:space="preserve">
+    <value>Inoltro delle porte via UPnP</value>
+  </data>
+  <data name="UpnpGatewayTitle" xml:space="preserve">
+    <value>{0} apre porte su richiesta (UPnP)</value>
+  </data>
+  <data name="UpnpGatewayEvidence" xml:space="preserve">
+    <value>Offre il servizio UPnP {0} all'indirizzo {1}.</value>
+  </data>
+  <data name="UpnpExternalEvidence" xml:space="preserve">
+    <value>Dichiara {0} come suo indirizzo su internet.</value>
+  </data>
+  <data name="UpnpNotPublicEvidence" xml:space="preserve">
+    <value>Dichiara {0} come suo indirizzo su internet, che però non è pubblico: il router sta a sua volta dietro un altro (per esempio quello dell'operatore), quindi ciò che inoltra potrebbe non essere raggiungibile da internet.</value>
+  </data>
+  <data name="UpnpNoAnswerEvidence" xml:space="preserve">
+    <value>Non ha risposto alle richieste di sola lettura, quindi le porte che inoltra non sono note.</value>
+  </data>
+  <data name="UpnpMoreMappingsEvidence" xml:space="preserve">
+    <value>Sono state lette solo le prime {0} porte inoltrate.</value>
+  </data>
+  <data name="UpnpGatewayRisk" xml:space="preserve">
+    <value>Qualunque programma su un dispositivo della rete, malware compreso, può chiedere al router di aprire una porta da internet verso quel dispositivo, senza password e senza che nessuno se ne accorga.</value>
+  </data>
+  <data name="UpnpGatewayFix" xml:space="preserve">
+    <value>Disattiva UPnP nelle impostazioni del router e inoltra a mano solo le porte che servono davvero. Lo usano le console di gioco e alcuni programmi di videochiamata: controlla poi che funzionino ancora.</value>
+  </data>
+  <data name="UpnpMappingTitle" xml:space="preserve">
+    <value>Porta {0}/{1} inoltrata a {2}</value>
+  </data>
+  <data name="UpnpMappingEvidence" xml:space="preserve">
+    <value>Il router {0} inoltra la porta {1} ({2}) da {3} alla porta {4} di {5}.</value>
+  </data>
+  <data name="UpnpAnyAddress" xml:space="preserve">
+    <value>qualunque indirizzo di internet</value>
+  </data>
+  <data name="UpnpMappingDescription" xml:space="preserve">
+    <value>Il programma che l'ha chiesta l'ha descritta come «{0}».</value>
+  </data>
+  <data name="UpnpMappingDisabled" xml:space="preserve">
+    <value>L'inoltro è disattivato.</value>
+  </data>
+  <data name="UpnpMappingRisk" xml:space="preserve">
+    <value>Chi raggiunge l'indirizzo del router su internet raggiunge questa porta del dispositivo, come se fosse nella rete locale.</value>
+  </data>
+  <data name="UpnpMappingFix" xml:space="preserve">
+    <value>Se l'inoltro non serve, disattiva UPnP sul router, oppure l'opzione del programma che l'ha chiesto (vedi la descrizione). Se serve, verifica che il servizio su quella porta chieda una password e sia aggiornato.</value>
+  </data>
+  <data name="UpnpIncompleteTitle" xml:space="preserve">
+    <value>Controllo UPnP incompleto</value>
+  </data>
+  <data name="UpnpIncomplete" xml:space="preserve">
+    <value>Non è stato trovato nessun router che inoltri porte via UPnP, ma non a tutti i dispositivi è stato possibile chiederlo, quindi il controllo non può dire che non ce ne siano: {0}</value>
+  </data>
+  <data name="UpnpDevicesFailed" xml:space="preserve">
+    <value>Non è stato possibile trovare i dispositivi, quindi a nessun router è stato chiesto nulla: {0}</value>
+  </data>
+  <data name="UpnpMappingsCutEvidence" xml:space="preserve">
+    <value>L'elenco delle porte inoltrate si è interrotto per un errore prima della fine: potrebbe mancare una porta inoltrata verso un servizio a rischio.</value>
+  </data>
+  <data name="UpnpMappingsSkippedEvidence" xml:space="preserve">
+    <value>Voci dell'elenco delle porte inoltrate che non si sono potute leggere: {0}.</value>
+  </data>
+  <data name="UpnpUnreadEvidence" xml:space="preserve">
+    <value>{0} dispositivi hanno risposto alla ricerca UPnP, o non è stato possibile cercarli, senza che si potesse leggere la loro descrizione (nessuna risposta in tempo, un errore, un indirizzo che non è il loro, o una ricerca fermata su questo computer): un router tra questi non verrebbe visto.</value>
+  </data>
+</root>

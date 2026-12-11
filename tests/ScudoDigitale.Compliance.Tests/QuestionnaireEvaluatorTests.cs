@@ -189,6 +189,20 @@ public sealed class QuestionnaireEvaluatorTests
     }
 
     [Fact]
+    public void TechnicalEvidenceOf_WhenOnlyAListOfDevicesWasMade_ShouldBeNull()
+    {
+        // A list of devices judges no security measure: it must not pass the art. 32 question.
+        var network = new Target(TargetKind.Network, "192.168.0.0/24");
+        var domain = new Target(TargetKind.Domain, "example.com");
+        CheckRun inventory = new("NET-DISC-001", "Devices", CheckArea.Network, network, new CheckResult.Executed([]), IsInventory: true);
+
+        Assert.Null(TechnicalEvidence.Of([inventory]));
+
+        var evidence = TechnicalEvidence.Of([inventory, new("MAIL-SPF-001", "SPF", CheckArea.Email, domain, new CheckResult.Executed([]))]);
+        Assert.Equal([CheckArea.Email], evidence!.Areas);
+    }
+
+    [Fact]
     public void TechnicalEvidenceOf_WhenNoCheckWasExecuted_ShouldBeNull()
     {
         var target = new Target(TargetKind.Domain, "example.com");

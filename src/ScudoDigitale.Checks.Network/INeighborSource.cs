@@ -12,16 +12,15 @@
 // ║ Attribution required (AGPL sec. 7(b)): see NOTICE file        ║
 // ╚═══════════════════════════════════════════════════════════════╝
 
-using ScudoDigitale.Core;
+namespace ScudoDigitale.Checks.Network;
 
-namespace ScudoDigitale.Cli;
-
-/// <summary>
-/// Scope guard of v0.1: ownership of a target cannot be proven yet (it arrives in v0.2), so every
-/// active check is refused and only passive checks run (ADR-004, fail closed).
-/// </summary>
-internal sealed class PassiveOnlyScopeGuard : IScopeGuard
+/// <summary>Reads the neighbour table (ARP) of this computer. It only reads: it sends nothing on the network.</summary>
+public interface INeighborSource
 {
-    /// <inheritdoc />
-    public Task<bool> IsAuthorizedAsync(Target target, CancellationToken cancellationToken) => Task.FromResult(false);
+    /// <summary>Returns the devices the system currently knows on its local networks.</summary>
+    /// <param name="cancellationToken">Stops the read.</param>
+    /// <returns>The unicast entries of the table.</returns>
+    /// <exception cref="PlatformNotSupportedException">The system has no known way to read the table.</exception>
+    /// <exception cref="InvalidOperationException">The table could not be read; the message says why.</exception>
+    Task<IReadOnlyList<Neighbor>> ReadAsync(CancellationToken cancellationToken);
 }

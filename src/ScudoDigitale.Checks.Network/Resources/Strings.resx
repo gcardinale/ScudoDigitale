@@ -1,0 +1,304 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="DiscoveryTitle" xml:space="preserve">
+    <value>Devices on the local network</value>
+  </data>
+  <data name="DeviceTitle" xml:space="preserve">
+    <value>Device on the network: {0}</value>
+  </data>
+  <data name="ThisComputerTitle" xml:space="preserve">
+    <value>This computer: {0}</value>
+  </data>
+  <data name="EvidenceMac" xml:space="preserve">
+    <value>Hardware address {0}.</value>
+  </data>
+  <data name="EvidenceMacRandomized" xml:space="preserve">
+    <value>Hardware address {0}, chosen by the device itself for privacy: its maker cannot be read from it.</value>
+  </data>
+  <data name="EvidenceNoMac" xml:space="preserve">
+    <value>Hardware address not known.</value>
+  </data>
+  <data name="EvidenceAnswered" xml:space="preserve">
+    <value>It answered a connection attempt on TCP port {0}.</value>
+  </data>
+  <data name="EvidenceSilent" xml:space="preserve">
+    <value>It did not answer on TCP port {0}, but the system has seen it on the network in the last few minutes.</value>
+  </data>
+  <data name="EvidenceThisComputer" xml:space="preserve">
+    <value>The address of the computer running the check: it is not probed.</value>
+  </data>
+  <data name="DeviceFix" xml:space="preserve">
+    <value>Check that you recognize this device. One you do not recognize may be a forgotten device or someone using your network: look for its address in the router's list of connected devices.</value>
+  </data>
+  <data name="InvalidNetwork" xml:space="preserve">
+    <value>'{0}' is not a network range such as 192.168.1.0/24.</value>
+  </data>
+  <data name="NeighborTableUnsupported" xml:space="preserve">
+    <value>the ARP table cannot be read on this system</value>
+  </data>
+  <data name="PartialListTitle" xml:space="preserve">
+    <value>List of devices incomplete</value>
+  </data>
+  <data name="PartialListEvidence" xml:space="preserve">
+    <value>The ARP table of this computer could not be read ({0}): only the devices that answered on TCP port {1} are listed, without their hardware address.</value>
+  </data>
+  <data name="NothingFoundTableNotRead" xml:space="preserve">
+    <value>No device answered on TCP port {1} and the ARP table of this computer could not be read ({0}): the devices on the network cannot be listed.</value>
+  </data>
+  <data name="TableProgramNotStarted" xml:space="preserve">
+    <value>{0} did not start</value>
+  </data>
+  <data name="TableProgramFailed" xml:space="preserve">
+    <value>{0} ended with code {1}: {2}</value>
+  </data>
+  <data name="TableProgramTimedOut" xml:space="preserve">
+    <value>{0} did not answer within {1} seconds</value>
+  </data>
+  <data name="NeighborTableNotRead" xml:space="preserve">
+    <value>the system did not allow it to be read</value>
+  </data>
+  <data name="AllBlocked" xml:space="preserve">
+    <value>None of the {0} connection attempts left this computer: a firewall or an antivirus probably stopped them. The devices on the network cannot be listed; allow the program to connect to the local network and run the check again.</value>
+  </data>
+  <data name="SomeBlockedEvidence" xml:space="preserve">
+    <value>{0} of the {1} connection attempts were stopped on this computer, probably by a firewall or an antivirus: the devices at those addresses may be missing from the list.</value>
+  </data>
+  <data name="VendorDownloadFailed" xml:space="preserve">
+    <value>{0} could not be downloaded ({1}). The previous list of makers, if any, is kept.</value>
+  </data>
+  <data name="VendorDownloadTimedOut" xml:space="preserve">
+    <value>no answer in time</value>
+  </data>
+  <data name="VendorListUnreadable" xml:space="preserve">
+    <value>{0} was downloaded but holds only {1} makers in the expected format, fewer than {2}: the download may be incomplete or the IEEE may have changed the format. The previous list of makers, if any, is kept.</value>
+  </data>
+  <data name="EvidenceMacMaker" xml:space="preserve">
+    <value>Hardware address {0} (maker: {1}).</value>
+  </data>
+  <data name="MakersMissingTitle" xml:space="preserve">
+    <value>Makers of the devices not shown</value>
+  </data>
+  <data name="MakersMissingEvidence" xml:space="preserve">
+    <value>The list of makers has not been downloaded, so the devices are shown by hardware address only.</value>
+  </data>
+  <data name="MakersMissingFix" xml:space="preserve">
+    <value>Run "scudo db update" once: it downloads the list of makers from the IEEE (about 6 MB) and keeps it on this computer. The scans never connect to the IEEE.</value>
+  </data>
+  <data name="VendorListMoved" xml:space="preserve">
+    <value>{0} has moved to {1}. The program does not follow it, so that it contacts only the IEEE address it declares: a newer version of Scudo Digitale will know the new one. The previous list of makers, if any, is kept.</value>
+  </data>
+  <data name="VendorListTooLarge" xml:space="preserve">
+    <value>{0} is larger than {1} MB, far more than a list of makers: it was not saved. The previous list of makers, if any, is kept.</value>
+  </data>
+  <data name="MakersOutdatedTitle" xml:space="preserve">
+    <value>List of makers out of date</value>
+  </data>
+  <data name="MakersOutdatedEvidence" xml:space="preserve">
+    <value>The list of makers was downloaded on {0:d}, {1} days ago: devices put on sale since then are shown without their maker.</value>
+  </data>
+  <data name="MakersOutdatedFix" xml:space="preserve">
+    <value>Run "scudo db update" to download it again. The scans never connect to the IEEE.</value>
+  </data>
+  <data name="OpenPortsTitle" xml:space="preserve">
+    <value>Open ports</value>
+  </data>
+  <data name="OpenPortsDeviceTitle" xml:space="preserve">
+    <value>Open ports on {0}</value>
+  </data>
+  <data name="OpenPortsDeviceEvidence" xml:space="preserve">
+    <value>Of the {0} common ports tried, it accepts connections on: {1}.</value>
+  </data>
+  <data name="PortsIncompleteTitle" xml:space="preserve">
+    <value>Port check incomplete</value>
+  </data>
+  <data name="PortsIncompleteEvidence" xml:space="preserve">
+    <value>{0} of the {1} connection attempts were stopped on this computer (firewall, antivirus or too many open connections) and never reached the network: some open ports may be missing.</value>
+  </data>
+  <data name="RiskyServicesTitle" xml:space="preserve">
+    <value>Risky services</value>
+  </data>
+  <data name="RiskyServiceTitle" xml:space="preserve">
+    <value>{0} open on {1}</value>
+  </data>
+  <data name="RiskyServiceEvidence" xml:space="preserve">
+    <value>It accepts connections on {0}.</value>
+  </data>
+  <data name="TelnetRisk" xml:space="preserve">
+    <value>Telnet sends the password and everything typed in clear text: anyone who can intercept the traffic can read them. Routers, cameras and other devices with Telnet open are the first target of botnets such as Mirai, which try factory passwords.</value>
+  </data>
+  <data name="TelnetFix" xml:space="preserve">
+    <value>Turn Telnet off in the settings of the device and use SSH or the web panel over HTTPS. If it cannot be turned off, update the firmware or replace the device, and never forward its port on the router.</value>
+  </data>
+  <data name="FtpRisk" xml:space="preserve">
+    <value>FTP sends user names, passwords and files in clear text unless the server requires TLS (FTPS). Only the open port was seen here, not whether TLS is required.</value>
+  </data>
+  <data name="FtpFix" xml:space="preserve">
+    <value>Use SFTP or FTPS and turn plain FTP off; on a NAS, turn the FTP service off if nobody uses it. Never forward its port on the router.</value>
+  </data>
+  <data name="RdpRisk" xml:space="preserve">
+    <value>Remote Desktop gives full control of the computer to whoever logs in. On a local network it is how ransomware spreads from one infected computer to the others, by guessing passwords or using flaws of systems that are not updated.</value>
+  </data>
+  <data name="RdpFix" xml:space="preserve">
+    <value>Turn Remote Desktop off where it is not needed. Where it is, allow it only from the computers of whoever administers it (firewall), require Network Level Authentication and strong passwords, keep Windows updated, and never forward port 3389 on the router.</value>
+  </data>
+  <data name="VncRisk" xml:space="preserve">
+    <value>VNC gives the screen and keyboard of the device to whoever logs in. Many VNC servers accept passwords of at most 8 characters, and some do not encrypt the traffic.</value>
+  </data>
+  <data name="VncFix" xml:space="preserve">
+    <value>Turn VNC off if it is not used. Otherwise set a strong password, allow it only from the computers that need it, and prefer a remote-access tool with encryption and two-step verification. Never forward its port on the router.</value>
+  </data>
+  <data name="SmbRisk" xml:space="preserve">
+    <value>File sharing (SMB) is normal on a NAS or on a computer that shares folders, but every share open to the whole network is within reach of ransomware, which encrypts every file it can reach.</value>
+  </data>
+  <data name="SmbFix" xml:space="preserve">
+    <value>Keep sharing only on the devices that need it, protect every share with a password and give it to the fewest users possible, turn SMB version 1 off, and never forward ports 139 and 445 on the router.</value>
+  </data>
+  <data name="PortsDevicesIncompleteEvidence" xml:space="preserve">
+    <value>The list of devices is incomplete (see the check of the devices): the devices it misses were not tried.</value>
+  </data>
+  <data name="PortsNotTriedEvidence" xml:space="preserve">
+    <value>{0} devices were not tried: the port check stops starting devices after {1:0.#} minutes, so that the run ends. Check them with a smaller range, such as a /24.</value>
+  </data>
+  <data name="PortsAllBlocked" xml:space="preserve">
+    <value>All the {0} connection attempts to the ports were stopped on this computer (firewall, antivirus or too many open connections): no port could be checked.</value>
+  </data>
+  <data name="PortsDevicesFailed" xml:space="preserve">
+    <value>The devices could not be found, so no port was tried: {0}</value>
+  </data>
+  <data name="RiskyServicesIncomplete" xml:space="preserve">
+    <value>No risky service was found, but not every device and port could be tried, so the check cannot say there is none: {0}</value>
+  </data>
+  <data name="DockerRisk" xml:space="preserve">
+    <value>The Docker API without TLS gives anyone who reaches it full control of the computer: they can start containers that read and change every file of the system.</value>
+  </data>
+  <data name="DockerFix" xml:space="preserve">
+    <value>Turn the TCP API off (it is off by default) and manage Docker through its local socket or over SSH; if it must be reached over the network, protect it with TLS and client certificates on port 2376.</value>
+  </data>
+  <data name="AdbRisk" xml:space="preserve">
+    <value>Android debugging over the network (ADB) lets anyone who reaches it install and run apps on the device without a password. TV boxes and other Android devices left with it on are a common target of botnets.</value>
+  </data>
+  <data name="AdbFix" xml:space="preserve">
+    <value>Turn off debugging in the developer options of the device. If a TV box does not let you, keep it on a separate network (the guest Wi-Fi, for example) or replace it.</value>
+  </data>
+  <data name="DatabaseRisk" xml:space="preserve">
+    <value>{0} is a database that, on many installations, answers anyone without a password: whoever reaches it can read, change or delete the data. Only the open port was seen here, not whether it asks for a password.</value>
+  </data>
+  <data name="DatabaseFix" xml:space="preserve">
+    <value>If it is used only by programs on the same device, make it listen only there (127.0.0.1). Otherwise turn its authentication on and allow it only from the computers that need it (firewall). Never forward its port on the router.</value>
+  </data>
+  <data name="EvidenceModel" xml:space="preserve">
+    <value>Model: {0}, from its UPnP description.</value>
+  </data>
+  <data name="NamesIncompleteTitle" xml:space="preserve">
+    <value>Names incomplete</value>
+  </data>
+  <data name="NamesNotAskedEvidence" xml:space="preserve">
+    <value>{0} devices were not asked for their name: the names stop being asked after {1:0.#} minutes, so that the run ends.</value>
+  </data>
+  <data name="UpnpTitle" xml:space="preserve">
+    <value>Port forwarding by UPnP</value>
+  </data>
+  <data name="UpnpGatewayTitle" xml:space="preserve">
+    <value>{0} opens ports on request (UPnP)</value>
+  </data>
+  <data name="UpnpGatewayEvidence" xml:space="preserve">
+    <value>It offers the UPnP service {0} at {1}.</value>
+  </data>
+  <data name="UpnpExternalEvidence" xml:space="preserve">
+    <value>It reports {0} as its address on the internet.</value>
+  </data>
+  <data name="UpnpNotPublicEvidence" xml:space="preserve">
+    <value>It reports {0} as its address on the internet, which is not public: the router is itself behind another one (for example the provider's), so what it forwards may not be reachable from the internet.</value>
+  </data>
+  <data name="UpnpNoAnswerEvidence" xml:space="preserve">
+    <value>It did not answer the read-only queries, so its forwarded ports are unknown.</value>
+  </data>
+  <data name="UpnpMoreMappingsEvidence" xml:space="preserve">
+    <value>Only the first {0} forwarded ports were read.</value>
+  </data>
+  <data name="UpnpGatewayRisk" xml:space="preserve">
+    <value>Any program on a device of the network, malware included, can ask the router to open a port from the internet to that device, without a password and without anyone noticing.</value>
+  </data>
+  <data name="UpnpGatewayFix" xml:space="preserve">
+    <value>Turn off UPnP in the settings of the router, and forward by hand only the ports really needed. Game consoles and some video call programs use it: check that they still work afterwards.</value>
+  </data>
+  <data name="UpnpMappingTitle" xml:space="preserve">
+    <value>Port {0}/{1} forwarded to {2}</value>
+  </data>
+  <data name="UpnpMappingEvidence" xml:space="preserve">
+    <value>The router {0} forwards port {1} ({2}) from {3} to port {4} of {5}.</value>
+  </data>
+  <data name="UpnpAnyAddress" xml:space="preserve">
+    <value>any address on the internet</value>
+  </data>
+  <data name="UpnpMappingDescription" xml:space="preserve">
+    <value>The program that asked for it described it as "{0}".</value>
+  </data>
+  <data name="UpnpMappingDisabled" xml:space="preserve">
+    <value>The forwarding is disabled.</value>
+  </data>
+  <data name="UpnpMappingRisk" xml:space="preserve">
+    <value>Whoever reaches the address of the router on the internet reaches this port of the device, as if they were on the local network.</value>
+  </data>
+  <data name="UpnpMappingFix" xml:space="preserve">
+    <value>If the forwarding is not needed, turn off UPnP on the router, or the option of the program that asked for it (see the description). If it is needed, make sure that the service on that port asks for a password and is up to date.</value>
+  </data>
+  <data name="UpnpIncompleteTitle" xml:space="preserve">
+    <value>UPnP check incomplete</value>
+  </data>
+  <data name="UpnpIncomplete" xml:space="preserve">
+    <value>No router offering port forwarding by UPnP was found, but not every device could be asked, so the check cannot say there is none: {0}</value>
+  </data>
+  <data name="UpnpDevicesFailed" xml:space="preserve">
+    <value>The devices could not be found, so no router was asked: {0}</value>
+  </data>
+  <data name="UpnpMappingsCutEvidence" xml:space="preserve">
+    <value>The list of forwarded ports stopped on an error before its end: a port forwarded to a risky service may be missing.</value>
+  </data>
+  <data name="UpnpMappingsSkippedEvidence" xml:space="preserve">
+    <value>Entries of the list of forwarded ports that could not be read: {0}.</value>
+  </data>
+  <data name="UpnpUnreadEvidence" xml:space="preserve">
+    <value>{0} devices answered the UPnP search, or could not be searched, without their description being read (no answer in time, an error, an address that is not theirs, or a search stopped on this computer): a router among them would not be seen.</value>
+  </data>
+</root>

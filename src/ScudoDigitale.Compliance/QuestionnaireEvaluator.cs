@@ -192,7 +192,9 @@ public sealed record TechnicalEvidence(IReadOnlyList<PrioritizedFinding> Finding
 {
     /// <summary>
     /// The evidence of a run of the engine: the findings of the executed checks and their areas, or
-    /// <see langword="null"/> when no check was executed.
+    /// <see langword="null"/> when no check was executed. The checks that only list what they find
+    /// (<see cref="CheckRun.IsInventory"/>, such as the devices on a network) do not count: they
+    /// judge no security measure.
     /// </summary>
     /// <param name="runs">What the engine returned.</param>
     /// <returns>The evidence, or <see langword="null"/>.</returns>
@@ -200,7 +202,7 @@ public sealed record TechnicalEvidence(IReadOnlyList<PrioritizedFinding> Finding
     public static TechnicalEvidence? Of(IEnumerable<CheckRun> runs)
     {
         ArgumentNullException.ThrowIfNull(runs);
-        var executed = runs.Where(r => r.Result is CheckResult.Executed).ToArray();
+        var executed = runs.Where(r => r.Result is CheckResult.Executed && !r.IsInventory).ToArray();
         return executed.Length == 0
             ? null
             : new TechnicalEvidence(

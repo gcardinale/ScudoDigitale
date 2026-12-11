@@ -3,6 +3,9 @@
 > Goal: **a downloadable beta 0.1 on Tuesday 1 December 2026** (latest Friday 4 December), then **v1.0 by 15 December 2026** at the latest.
 > How: the contracts in `ScudoDigitale.Core` are fixed right away, then the modules are developed **in parallel** (one worktree per module) and everything not needed for the first release is deferred to v1.1.
 > Change of 17/11/2026: packaging (single-file executables + SHA-256) moves **forward from v1.0 to the beta 0.1**, so that people can download and try the passive checks as early as possible.
+> Change of 11/12/2026 (decided by Gaetano Cardinale): **tried on Windows only.** The local network checks are tried on a real network only on Windows; the Linux and macOS executables are still published, with their automated tests, and the README says they have not been tried on a real network. Before the v0.2 merge come the names of the devices (SSDP, mDNS), the service greetings and UPnP; the domain ownership proof, the minimal Avalonia app and the comparison between reports move after v1.0.
+
+> Change of 11/12/2026 (decided by Gaetano Cardinale): **v0.3 wireless moves to v1.1**. On 11/12 v0.2 still had discovery, ports, services and UPnP to do, and v1.0 needs CVE matching and a review by 15/12/2026: the four remaining days cannot hold Wi-Fi and Bluetooth as well. v1.0 ships with email, websites, local network, CVE and questionnaires.
 
 ## Calendar
 | Date | Milestone | Done when |
@@ -13,16 +16,16 @@
 | 27/11/2026 | checkpoint 2 | v0.1 complete (email, website, GDPR/NIS2, reports) with coverage >90%; if not, cut now |
 | 29/11/2026 | release candidate | executables for Windows, Linux and macOS, SHA-256, tested on a clean PC, release page and download page ready |
 | **01/12/2026** | **beta 0.1 published** | GitHub pre-release downloadable (latest 04/12/2026) |
-| 01/12 → 15/12/2026 | v0.2, v0.3, v1.0 | network and CVE, wireless, review and final release |
+| 01/12 → 15/12/2026 | v0.2, v1.0 | network, CVE, review and final release (wireless moved to v1.1 on 11/12/2026) |
 
 ## Day-by-day plan (actual working days)
 | Days | Release | Content | In parallel | Done when |
 |---|---|---|---|---|
 | **1** | **v0.0 — skeleton** | solution, empty projects, `Core` with `ICheck`, `Finding`, `Severity`, `Confidence`, `Profile`, `ScopeDeclaration`, `IScopeGuard`, `Attribution`; `build/check-headers.ps1`; GitHub Actions (build + test + coverage on Windows/Linux/macOS) | — | CI green on all 3 systems, `Core` contracts 100% tested |
 | **2-4** | **v0.1 — passive, released as beta** | `Checks.Email`, `Checks.Web` (passive + indicative GDPR), `Compliance` (GDPR/NIS2 in JSON), `Reporting` (HTML/PDF/JSON), `Cli`; **single-file executables for Windows, Linux and macOS (x64) with SHA-256, GitHub pre-release** | 4 worktrees: Email · Web · Compliance · Reporting; legal verification of references in a separate session | complete report on a real domain and on a test domain, coverage >90%, executables run on a clean PC |
-| **5-8** | **v0.2 — network and CVE** | `Vulnerabilities` (NVD/KEV/EPSS/OSV in SQLite), `Checks.Network`, domain ownership proof + active web checks, minimal Avalonia `App` (guided procedure + report opening) | 3 worktrees: Vulnerabilities · Network · App | real LAN scan with at least one linked CVE and correct confidence |
-| **9-11** | **v0.3 — wireless** | `Checks.Wireless`: Wi-Fi (3 systems) and Bluetooth (Windows + Linux) | 2 worktrees: Wi-Fi · Bluetooth | test BT devices and Wi-Fi networks classified correctly |
-| **12-14** | **v1.0 — public** | security and code review, executables extended to 6 platforms (x64 + arm64), SHA-256 + provenance attestation, final README, signing request to SignPath Foundation | — | downloadable release on GitHub, download page published, by 15/12/2026 |
+| **5-8** | **v0.2 — network** (CVE in v1.0, ADR-009) | `Checks.Network`, domain ownership proof + active web checks, minimal Avalonia `App` (guided procedure + report opening) | 3 worktrees: Vulnerabilities · Network · App | real LAN scan of the author's own network: devices, ports and services, UPnP, every address inside the authorized range |
+| ~~9-11~~ | ~~v0.3 — wireless~~ → **v1.1** | `Checks.Wireless`: Wi-Fi (3 systems) and Bluetooth (Windows + Linux) | 2 worktrees: Wi-Fi · Bluetooth | test BT devices and Wi-Fi networks classified correctly |
+| **12-14** | **v1.0 — public** | `Vulnerabilities` (NVD/KEV/EPSS/OSV in SQLite) and CVE matching, security and code review, executables extended to 6 platforms (x64 + arm64), SHA-256 + provenance attestation, final README, signing request to SignPath Foundation | — | downloadable release on GitHub, download page published, by 15/12/2026 |
 
 SignPath signing arrives after the Foundation's approval (external timing): v1.0 ships **with attestation and hashes**, signing is added in a v1.0.x.
 
@@ -31,10 +34,10 @@ SignPath signing arrives after the Foundation's approval (external timing): v1.0
 |---|---|---|
 | Optimistic | 29/11/2026 | 11/12/2026 |
 | Realistic | 01/12/2026 | 15/12/2026 |
-| Pessimistic | 04/12/2026, with less in it (cuts decided at the checkpoints) | 15/12/2026 with wireless and Bluetooth moved to v1.1 |
+| Pessimistic | 04/12/2026, with less in it (cuts decided at the checkpoints) | 15/12/2026 with wireless and Bluetooth moved to v1.1 — **the scenario taken on 11/12/2026** |
 
 ## What is deferred to v1.1 if running late
-In this order: Bluetooth on macOS → comparison between two reports → Have I Been Pwned → Flatpak/Homebrew packages → full Avalonia interface (the minimal guided procedure stays).
+Already moved (11/12/2026): Wi-Fi and Bluetooth (the whole v0.3). If still late, in this order: comparison between two reports → Have I Been Pwned → Flatpak/Homebrew packages → full Avalonia interface (the minimal guided procedure stays).
 
 ## Checklist
 - [x] Name, license, platforms, scope decided (14/11/2026)
@@ -51,7 +54,15 @@ In this order: Bluetooth on macOS → comparison between two reports → Have I 
 - [x] `Cli`: `scudo scan --report <folder>` (25/11/2026)
 - [x] `Cli`: questionnaires (`--profile`, `--company`, `--gdpr`, `--nis2`, `--answers`) (25/11/2026)
 - [x] Release workflow: single-file executables for Windows, Linux, macOS x64 and arm64 (Apple Silicon, added because it is most Macs today), SHA-256, draft pre-release (28/11/2026)
-- [ ] v0.1 passive, published as beta 0.1 (01/12/2026)
-- [ ] v0.2 network and CVE
-- [ ] v0.3 wireless
+- [x] v0.1 passive, published as beta 0.1 (01/12/2026)
+- [ ] v0.2 network: content fixed by [ADR-009](decisions/ADR-009-local-network-scope-and-v0.2-content.md) (09/12/2026); CVE matching (NVD by CPE, KEV, EPSS) moved to v1.0
+  - [x] `LocalNetworkScopeGuard`: private range, at most /22, inside the network of an adapter that is up (09/12/2026)
+  - [x] CLI `scan --network [range]` and `--yes`: guard wired in, adapter shown and confirmed, VPN warning, overlapping ranges merged, at most 1024 addresses per run (11/12/2026)
+  - [x] discovery: TCP connect + ARP table, `NET-DISC-001` (11/12/2026)
+  - [x] makers of the devices: IEEE lists through `scudo db update` (11/12/2026, ADR-010)
+  - [x] ports and risky services: `NET-PORT-001`, `NET-SVC-001` (11/12/2026, ADR-011)
+  - [x] names (mDNS, SSDP), service greetings and HTTP `Server`, UPnP IGD read-only: `NET-UPNP-001` (11/12/2026, ADR-012)
+  - [x] independent review of the whole branch and its fixes (11/12/2026)
+  - [ ] merge into `main` and tag `v0.2.0`
+- [ ] ~~v0.3 wireless~~ moved to v1.1 (11/12/2026)
 - [ ] v1.0 public (by 15/12/2026)

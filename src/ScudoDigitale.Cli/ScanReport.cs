@@ -116,7 +116,12 @@ internal sealed class ScanReport(TextWriter output)
     /// <summary>User-facing name of the area a kind of target is checked for.</summary>
     /// <param name="kind">The kind of target.</param>
     /// <returns>The label.</returns>
-    internal static string AreaLabel(TargetKind kind) => kind == TargetKind.Website ? Strings.AreaWeb : Strings.AreaEmail;
+    internal static string AreaLabel(TargetKind kind) => kind switch
+    {
+        TargetKind.Website => Strings.AreaWeb,
+        TargetKind.Network => Strings.AreaNetwork,
+        _ => Strings.AreaEmail,
+    };
 
     /// <summary>User-facing label of a severity, in upper case.</summary>
     /// <param name="severity">The severity.</param>

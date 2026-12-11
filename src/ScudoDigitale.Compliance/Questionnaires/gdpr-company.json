@@ -109,8 +109,8 @@
         "it": "L'art. 32 chiede misure adeguate al rischio, tenuto conto dello stato dell'arte: i problemi tecnici aperti indeboliscono questa posizione."
       },
       "fix": {
-        "en": "Fix the technical findings listed, starting from the most urgent ones in the email and website sections of this report.",
-        "it": "Correggere i problemi tecnici elencati, cominciando dai più urgenti nelle sezioni posta e siti web di questo rapporto."
+        "en": "Fix the technical findings listed, starting from the most urgent ones (the first actions of this report).",
+        "it": "Correggere i problemi tecnici elencati, cominciando dai più urgenti (le prime azioni di questo rapporto)."
       },
       "references": ["GDPR art. 32"]
     },

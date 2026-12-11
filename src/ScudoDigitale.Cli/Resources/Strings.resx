@@ -68,7 +68,7 @@
     <value>Role of that person: Owner, SecurityOfficer or AppointedPerson (default: Owner).</value>
   </data>
   <data name="NoTargets" xml:space="preserve">
-    <value>Nothing to check: give at least one domain with --mail &lt;domain&gt; or --web &lt;domain&gt;, or a questionnaire with --gdpr or --nis2.</value>
+    <value>Nothing to check: give at least one domain with --mail &lt;domain&gt; or --web &lt;domain&gt;, the local network with --network, or a questionnaire with --gdpr or --nis2.</value>
   </data>
   <data name="InvalidSelector" xml:space="preserve">
     <value>'{0}' is not a valid DKIM selector.</value>
@@ -232,5 +232,92 @@ Answer each question and press Enter.</value>
   </data>
   <data name="QuestionnaireNote" xml:space="preserve">
     <value>{0} (questionnaire {1}, version {2}). {3}</value>
+  </data>
+  <data name="NetworkOptionDescription" xml:space="preserve">
+    <value>Check the local network of this computer (active checks). Without a value, the only attached network that is private and at most {0} is proposed; otherwise an IPv4 range or address such as 192.168.1.0/24, private and at most {0} ({1} addresses); can be repeated.</value>
+  </data>
+  <data name="YesOptionDescription" xml:space="preserve">
+    <value>Do not ask to confirm the network to check: the adapter and any VPN warning are printed anyway.</value>
+  </data>
+  <data name="AreaNetwork" xml:space="preserve">
+    <value>Local network</value>
+  </data>
+  <data name="InvalidNetworkTarget" xml:space="preserve">
+    <value>'{0}' is not a network: write it as an IPv4 range such as 192.168.1.0/24.</value>
+  </data>
+  <data name="NetworkNotPrivate" xml:space="preserve">
+    <value>{0} is not a private network (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16): only the local network of this computer can be checked.</value>
+  </data>
+  <data name="NetworkTooLarge" xml:space="preserve">
+    <value>{0} has more than {1} addresses: check at most a {2} at a time.</value>
+  </data>
+  <data name="NetworkNotAttached" xml:space="preserve">
+    <value>{0} is not a network this computer is attached to. Attached networks: {1}.</value>
+  </data>
+  <data name="NetworkNoneAttached" xml:space="preserve">
+    <value>this computer is not attached to any network</value>
+  </data>
+  <data name="NetworkNoneSuitable" xml:space="preserve">
+    <value>No network of this computer can be checked as a whole: it must be private and at most {1} ({2} addresses). Attached networks: {0}. Give a part of one of them with --network, for example a /24.</value>
+  </data>
+  <data name="NetworkChooseOne" xml:space="preserve">
+    <value>This computer is attached to more than one network: {0}. Choose which one to check with --network.</value>
+  </data>
+  <data name="NetworkTotalTooLarge" xml:space="preserve">
+    <value>Together the networks have {0} addresses: at most {1} can be checked in one run. Split them across several runs.</value>
+  </data>
+  <data name="NetworkAttachedItem" xml:space="preserve">
+    <value>{0} (adapter {1})</value>
+  </data>
+  <data name="NetworkVpnWarning" xml:space="preserve">
+    <value>  WARNING: an adapter on this network looks like a VPN. A network reached through a VPN may belong to someone else, for example your office: check it only if you are authorized to.</value>
+  </data>
+  <data name="NetworkConfirm" xml:space="preserve">
+    <value>Check this network? Answer yes only if it is yours or you are authorized to check it. [y/N]</value>
+  </data>
+  <data name="NetworkNotConfirmed" xml:space="preserve">
+    <value>The network was not confirmed: nothing was checked.</value>
+  </data>
+  <data name="NetworkLimitsNote" xml:space="preserve">
+    <value>Note on the local network: the program checks only networks this computer is attached to, but an attached network is not necessarily yours (the Wi-Fi of a hotel or of a client): the operator's declaration is what covers it. VPNs are recognized only by the name of their adapter, so many are not, and a VPN that routes only part of a network is not seen at all. At most {0} addresses are checked in one run.</value>
+  </data>
+  <data name="NetworkToCheck" xml:space="preserve">
+    <value>Network to check: {0}. Adapters of this computer on it:</value>
+  </data>
+  <data name="NetworkAdapterItem" xml:space="preserve">
+    <value>  - "{0}"{1}</value>
+  </data>
+  <data name="NetworkConfirmMany" xml:space="preserve">
+    <value>Check these networks? Answer yes only if they are yours or you are authorized to check them. [y/N]</value>
+  </data>
+  <data name="NetworkChanged" xml:space="preserve">
+    <value>The adapters on {0} changed after the confirmation: nothing was checked. Run the command again.</value>
+  </data>
+  <data name="NetworkAdaptersNotRead" xml:space="preserve">
+    <value>The network adapters of this computer could not be read: {0}</value>
+  </data>
+  <data name="DbDescription" xml:space="preserve">
+    <value>Public data used offline by the checks.</value>
+  </data>
+  <data name="DbUpdateDescription" xml:space="preserve">
+    <value>Download the list of makers of network devices from the IEEE (standards-oui.ieee.org, about 6 MB) and keep it on this computer. It is the only command that connects to the IEEE, which sees the address of this computer; the scans never do.</value>
+  </data>
+  <data name="VendorsDownloading" xml:space="preserve">
+    <value>Downloading the list of makers of network devices from the IEEE…</value>
+  </data>
+  <data name="VendorsUpdated" xml:space="preserve">
+    <value>List of makers updated: {0} prefixes, saved in {1}.</value>
+  </data>
+  <data name="DbUpdateFailed" xml:space="preserve">
+    <value>Update failed: {0}</value>
+  </data>
+  <data name="IndustrialOptionDescription" xml:space="preserve">
+    <value>With --network, also try the ports of industrial devices (Modbus, Siemens S7, OPC UA, DNP3, EtherNet/IP). Some old PLCs and panels can stop on a mere connection: use it only where the owner of the plant agrees.</value>
+  </data>
+  <data name="NetworkPortsNote" xml:space="preserve">
+    <value>On every device found, {0} common ports will be tried with a TCP connection. Of the open ones, the greeting of the service is read and web servers are asked for their headers only; every device is asked for its name (mDNS, SSDP) and routers for the ports they forward (UPnP, read-only queries). No password is tried and nothing is changed.</value>
+  </data>
+  <data name="NetworkIndustrialWarning" xml:space="preserve">
+    <value>Warning: the ports of industrial devices will be tried too. Some old PLCs and panels can stop on a mere connection: go on only if the plant is not in production or its owner agrees.</value>
   </data>
 </root>

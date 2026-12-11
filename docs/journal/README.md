@@ -16,3 +16,5 @@ The journal is honest and factual, with no hype: it is the raw material for publ
 - [2026-W46](2026-W46.md) — project defined, repository published
 - [2026-W47](2026-W47.md) — beta date set, first real checks: email and websites
 - [2026-W48](2026-W48.md) — reports, questionnaires, legal review, and a beta ready to pack
+- [2026-W49](2026-W49.md) — the beta is out
+- [2026-W50](2026-W50.md) — the program asks whether the network is yours, then looks at it

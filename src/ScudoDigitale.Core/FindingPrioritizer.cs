@@ -62,8 +62,8 @@ public static class FindingPrioritizer
 
     /// <summary>
     /// Pairs each finding with its effective severity and sorts them, most urgent first: KEV, then
-    /// effective severity, then EPSS (missing last), then confidence, then id and target so the order
-    /// is always the same. The findings are not modified: prioritizing again gives the same result.
+    /// effective severity, then EPSS (missing last), then confidence, then id and target (IPv4 addresses by number) so
+    /// the order is always the same. The findings are not modified: prioritizing again gives the same result.
     /// </summary>
     /// <param name="findings">The findings to prioritize.</param>
     /// <returns>A new sorted list.</returns>
@@ -84,7 +84,57 @@ public static class FindingPrioritizer
             .ThenByDescending(p => p.Finding.Epss ?? -1.0)
             .ThenByDescending(p => p.Finding.Confidence)
             .ThenBy(p => p.Finding.Id, StringComparer.Ordinal)
-            .ThenBy(p => p.Finding.Target, StringComparer.Ordinal)
+            .ThenBy(p => p.Finding.Target, TargetComparer.Instance)
             .ToArray();
+    }
+
+    /// <summary>
+    /// Orders IPv4 addresses and ranges by number, so that <c>192.168.0.2</c> comes before
+    /// <c>192.168.0.10</c> and a range such as <c>192.168.0.0/24</c> before the addresses in it,
+    /// before every other target, which is ordered as text. Putting them first keeps the order
+    /// consistent when addresses and names are mixed.
+    /// </summary>
+    /// <summary>
+    /// The order of targets in the report: IPv4 addresses and ranges by number (a range before its
+    /// addresses), then the other targets in ordinal order.
+    /// </summary>
+    public static IComparer<string> TargetOrder => TargetComparer.Instance;
+
+    private sealed class TargetComparer : IComparer<string>
+    {
+        public static readonly TargetComparer Instance = new();
+
+        public int Compare(string? x, string? y) => (Key(x), Key(y)) switch
+        {
+            ({ } a, { } b) => a.CompareTo(b),
+            ({ }, null) => -1,
+            (null, { }) => 1,
+            _ => StringComparer.Ordinal.Compare(x, y),
+        };
+
+        /// <summary>The address (or the first address of the range) and the prefix length; <see langword="null"/> for any other text.</summary>
+        private static (uint Address, int Prefix)? Key(string? text)
+        {
+            var slash = text?.IndexOf('/', StringComparison.Ordinal) ?? -1;
+            var address = slash < 0 ? text : text![..slash];
+            var prefix = 32;
+            if (slash >= 0
+                && (!int.TryParse(text![(slash + 1)..], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out prefix)
+                    || prefix > 32
+                    || prefix.ToString(System.Globalization.CultureInfo.InvariantCulture) != text[(slash + 1)..]))
+            {
+                return null;
+            }
+
+            if (!System.Net.IPAddress.TryParse(address, out var parsed)
+                || parsed.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork
+                || parsed.ToString() != address)
+            {
+                return null;
+            }
+
+            var bytes = parsed.GetAddressBytes();
+            return (((uint)bytes[0] << 24) | ((uint)bytes[1] << 16) | ((uint)bytes[2] << 8) | bytes[3], prefix);
+        }
     }
 }

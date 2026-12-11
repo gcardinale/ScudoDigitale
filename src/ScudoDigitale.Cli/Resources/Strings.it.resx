@@ -68,7 +68,7 @@
     <value>Ruolo di quella persona: Owner (titolare), SecurityOfficer (responsabile della sicurezza) o AppointedPerson (incaricato); predefinito Owner.</value>
   </data>
   <data name="NoTargets" xml:space="preserve">
-    <value>Niente da controllare: indica almeno un dominio con --mail &lt;dominio&gt; o --web &lt;dominio&gt;, oppure un questionario con --gdpr o --nis2.</value>
+    <value>Niente da controllare: indica almeno un dominio con --mail &lt;dominio&gt; o --web &lt;dominio&gt;, la rete locale con --network, oppure un questionario con --gdpr o --nis2.</value>
   </data>
   <data name="InvalidSelector" xml:space="preserve">
     <value>'{0}' non è un selettore DKIM valido.</value>
@@ -232,5 +232,92 @@ Rispondi a ogni domanda e premi Invio.</value>
   </data>
   <data name="QuestionnaireNote" xml:space="preserve">
     <value>{0} (questionario {1}, versione {2}). {3}</value>
+  </data>
+  <data name="NetworkOptionDescription" xml:space="preserve">
+    <value>Controlla la rete locale di questo computer (controlli attivi). Senza valore viene proposta l'unica rete collegata privata e al massimo {0}; altrimenti un intervallo o un indirizzo IPv4 come 192.168.1.0/24, privato e al massimo {0} ({1} indirizzi); si può ripetere.</value>
+  </data>
+  <data name="YesOptionDescription" xml:space="preserve">
+    <value>Non chiedere di confermare la rete da controllare: la scheda e l'eventuale avviso VPN vengono comunque mostrati.</value>
+  </data>
+  <data name="AreaNetwork" xml:space="preserve">
+    <value>Rete locale</value>
+  </data>
+  <data name="InvalidNetworkTarget" xml:space="preserve">
+    <value>'{0}' non è una rete: scrivila come intervallo IPv4, per esempio 192.168.1.0/24.</value>
+  </data>
+  <data name="NetworkNotPrivate" xml:space="preserve">
+    <value>{0} non è una rete privata (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16): si può controllare solo la rete locale di questo computer.</value>
+  </data>
+  <data name="NetworkTooLarge" xml:space="preserve">
+    <value>{0} ha più di {1} indirizzi: controlla al massimo una {2} alla volta.</value>
+  </data>
+  <data name="NetworkNotAttached" xml:space="preserve">
+    <value>{0} non è una rete a cui questo computer è collegato. Reti collegate: {1}.</value>
+  </data>
+  <data name="NetworkNoneAttached" xml:space="preserve">
+    <value>questo computer non è collegato a nessuna rete</value>
+  </data>
+  <data name="NetworkNoneSuitable" xml:space="preserve">
+    <value>Nessuna rete di questo computer si può controllare per intero: deve essere privata e al massimo {1} ({2} indirizzi). Reti collegate: {0}. Indica una parte di una di queste con --network, per esempio una /24.</value>
+  </data>
+  <data name="NetworkChooseOne" xml:space="preserve">
+    <value>Questo computer è collegato a più di una rete: {0}. Scegli quale controllare con --network.</value>
+  </data>
+  <data name="NetworkTotalTooLarge" xml:space="preserve">
+    <value>Le reti insieme hanno {0} indirizzi: in un'esecuzione se ne controllano al massimo {1}. Dividile in più esecuzioni.</value>
+  </data>
+  <data name="NetworkAttachedItem" xml:space="preserve">
+    <value>{0} (scheda {1})</value>
+  </data>
+  <data name="NetworkVpnWarning" xml:space="preserve">
+    <value>  ATTENZIONE: una scheda su questa rete sembra una VPN. Una rete raggiunta tramite VPN può essere di altri, per esempio del tuo ufficio: controllala solo se sei autorizzato a farlo.</value>
+  </data>
+  <data name="NetworkConfirm" xml:space="preserve">
+    <value>Controllare questa rete? Rispondi sì solo se è tua o se sei autorizzato a controllarla. [s/N]</value>
+  </data>
+  <data name="NetworkNotConfirmed" xml:space="preserve">
+    <value>La rete non è stata confermata: non è stato controllato nulla.</value>
+  </data>
+  <data name="NetworkLimitsNote" xml:space="preserve">
+    <value>Nota sulla rete locale: il programma controlla solo reti a cui questo computer è collegato, ma una rete collegata non è per forza tua (il Wi-Fi di un albergo o di un cliente): a coprirla è la dichiarazione dell'operatore. Le VPN si riconoscono solo dal nome della scheda, quindi molte sfuggono, e una VPN che instrada solo una parte della rete non si vede affatto. In un'esecuzione si controllano al massimo {0} indirizzi.</value>
+  </data>
+  <data name="NetworkToCheck" xml:space="preserve">
+    <value>Rete da controllare: {0}. Schede di questo computer su questa rete:</value>
+  </data>
+  <data name="NetworkAdapterItem" xml:space="preserve">
+    <value>  - «{0}»{1}</value>
+  </data>
+  <data name="NetworkConfirmMany" xml:space="preserve">
+    <value>Controllare queste reti? Rispondi sì solo se sono tue o se sei autorizzato a controllarle. [s/N]</value>
+  </data>
+  <data name="NetworkChanged" xml:space="preserve">
+    <value>Le schede su {0} sono cambiate dopo la conferma: non è stato controllato nulla. Rilancia il comando.</value>
+  </data>
+  <data name="NetworkAdaptersNotRead" xml:space="preserve">
+    <value>Non è stato possibile leggere le schede di rete di questo computer: {0}</value>
+  </data>
+  <data name="DbDescription" xml:space="preserve">
+    <value>Dati pubblici usati dai controlli senza collegarsi.</value>
+  </data>
+  <data name="DbUpdateDescription" xml:space="preserve">
+    <value>Scarica dall'IEEE (standards-oui.ieee.org, circa 6 MB) l'elenco dei produttori dei dispositivi di rete e lo tiene su questo computer. È l'unico comando che si collega all'IEEE, che vede l'indirizzo di questo computer; le scansioni non lo fanno mai.</value>
+  </data>
+  <data name="VendorsDownloading" xml:space="preserve">
+    <value>Scaricamento dall'IEEE dell'elenco dei produttori dei dispositivi di rete…</value>
+  </data>
+  <data name="VendorsUpdated" xml:space="preserve">
+    <value>Elenco dei produttori aggiornato: {0} prefissi, salvati in {1}.</value>
+  </data>
+  <data name="DbUpdateFailed" xml:space="preserve">
+    <value>Aggiornamento non riuscito: {0}</value>
+  </data>
+  <data name="IndustrialOptionDescription" xml:space="preserve">
+    <value>Con --network, prova anche le porte dei dispositivi industriali (Modbus, Siemens S7, OPC UA, DNP3, EtherNet/IP). Alcuni PLC e pannelli datati possono bloccarsi anche solo per una connessione: usalo solo dove il responsabile dell'impianto è d'accordo.</value>
+  </data>
+  <data name="NetworkPortsNote" xml:space="preserve">
+    <value>Su ogni dispositivo trovato verranno provate {0} porte comuni con una connessione TCP. Delle porte aperte si legge il messaggio di benvenuto del servizio e ai server web si chiedono solo le intestazioni; a ogni dispositivo si chiede il nome (mDNS, SSDP) e ai router le porte che inoltrano (UPnP, solo richieste di lettura). Non si prova nessuna password e non si cambia nulla.</value>
+  </data>
+  <data name="NetworkIndustrialWarning" xml:space="preserve">
+    <value>Attenzione: verranno provate anche le porte dei dispositivi industriali. Alcuni PLC e pannelli datati possono bloccarsi anche solo per una connessione: prosegui solo se l'impianto non è in produzione o se il responsabile è d'accordo.</value>
   </data>
 </root>

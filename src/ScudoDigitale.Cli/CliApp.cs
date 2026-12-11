@@ -53,7 +53,7 @@ internal static class CliApp
     /// <returns>The root command.</returns>
     internal static RootCommand BuildRootCommand(CliServices services)
     {
-        var root = new RootCommand(Strings.RootDescription) { ScanCommand.Create(services) };
+        var root = new RootCommand(Strings.RootDescription) { ScanCommand.Create(services), DbCommand.Create(services) };
         root.SetAction(parseResult =>
         {
             var output = parseResult.InvocationConfiguration.Output;

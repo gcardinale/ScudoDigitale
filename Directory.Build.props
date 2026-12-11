@@ -9,7 +9,7 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <Deterministic>true</Deterministic>
     <!-- Written in every report and in the User-Agent of the website checks; the tag of a release is v + this value. -->
-    <Version>0.1.0-beta</Version>
+    <Version>0.2.0-beta</Version>
     <Authors>Gaetano Cardinale</Authors>
     <Product>Scudo Digitale</Product>
     <Copyright>© 2026 Gaetano Cardinale — https://gcardinale.it</Copyright>

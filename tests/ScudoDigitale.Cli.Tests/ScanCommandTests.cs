@@ -367,16 +367,7 @@ public sealed class ScanCommandTests
     }
 
     [Fact]
-    public async Task PassiveOnlyScopeGuard_WhenAsked_ShouldAlwaysRefuse()
-    {
-        var guard = new PassiveOnlyScopeGuard();
-
-        Assert.False(await guard.IsAuthorizedAsync(new Target(TargetKind.Domain, "example.com"), TestContext.Current.CancellationToken));
-        Assert.False(await guard.IsAuthorizedAsync(new Target(TargetKind.Network, "192.168.1.0/24"), TestContext.Current.CancellationToken));
-    }
-
-    [Fact]
-    public void Default_WhenUsed_ShouldBuildTheRealEmailChecksAndReadClockAndUser()
+    public void Default_WhenUsed_ShouldBuildTheRealChecksAndReadClockAndUser()
     {
         var services = CliServices.Default;
 
@@ -387,6 +378,11 @@ public sealed class ScanCommandTests
         Assert.Equal(WebChecks.SystemProxyFor, services.WebProxyFor);
         Assert.InRange(services.Now(), DateTimeOffset.Now.AddMinutes(-1), DateTimeOffset.Now.AddMinutes(1));
         Assert.Equal(Environment.UserName, services.DefaultOperator());
+
+        // Null means the real adapters, read only when --network is given. Building the network
+        // checks sends nothing: only running them on a confirmed network does.
+        Assert.Null(services.LocalNetworks);
+        Assert.Equal(["NET-DISC-001", "NET-PORT-001", "NET-SVC-001", "NET-UPNP-001"], services.CreateNetworkChecks!(new ScudoDigitale.Checks.Network.NetworkCheckOptions()).Select(c => c.Id));
     }
 
     [Theory]
