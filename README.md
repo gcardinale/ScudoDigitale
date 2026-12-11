@@ -13,7 +13,7 @@ Free check of your own security: network, Wi-Fi, websites, email, Bluetooth, GDP
 ## What it checks
 | Area | Example checks |
 |---|---|
-| 🌐 **Local network** | devices present, exposed ports and services (Telnet, SMBv1, RDP, UPnP), versions with known CVEs |
+| 🌐 **Local network** | devices present, exposed ports and services (Telnet, FTP, SMB, RDP, UPnP), versions with known CVEs |
 | 📶 **Wi-Fi** | protocol (WEP/WPA/WPA2/WPA3), WPS enabled, open networks |
 | 🖥️ **Websites** | certificate and TLS, security headers, cookies, outdated CMS, cookies set before consent |
 | ✉️ **Email** | SPF, DKIM, DMARC, MTA-STS, DNSSEC, STARTTLS, blacklists |

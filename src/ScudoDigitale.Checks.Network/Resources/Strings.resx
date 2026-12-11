@@ -292,4 +292,13 @@
   <data name="UpnpDevicesFailed" xml:space="preserve">
     <value>The devices could not be found, so no router was asked: {0}</value>
   </data>
+  <data name="UpnpMappingsCutEvidence" xml:space="preserve">
+    <value>The list of forwarded ports stopped on an error before its end: a port forwarded to a risky service may be missing.</value>
+  </data>
+  <data name="UpnpMappingsSkippedEvidence" xml:space="preserve">
+    <value>Entries of the list of forwarded ports that could not be read: {0}.</value>
+  </data>
+  <data name="UpnpUnreadEvidence" xml:space="preserve">
+    <value>{0} devices answered the UPnP search, or could not be searched, without their description being read (no answer in time, an error, an address that is not theirs, or a search stopped on this computer): a router among them would not be seen.</value>
+  </data>
 </root>

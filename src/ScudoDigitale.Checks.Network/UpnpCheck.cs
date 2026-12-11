@@ -65,13 +65,15 @@ internal sealed class UpnpCheck(NetworkInspector inspector) : ICheck
 
         var incomplete = Incomplete(details, inspector.Options).ToArray();
         var findings = new List<Finding>(incomplete);
-        foreach (var (address, device) in details.Devices.OrderBy(d => Ipv4Range.ToNumber(d.Key)))
+        foreach (var (address, device) in details.Devices.Where(d => d.Value.Gateways.Count > 0).OrderBy(d => Ipv4Range.ToNumber(d.Key)))
         {
+            var states = new List<GatewayState>();
             foreach (var gateway in device.Gateways)
             {
-                var state = await inspector.ReadGatewayAsync(gateway, range, cancellationToken).ConfigureAwait(false);
-                findings.AddRange(Describe(state, address, details, range));
+                states.Add(await inspector.ReadGatewayAsync(gateway, range, cancellationToken).ConfigureAwait(false));
             }
+
+            findings.AddRange(Describe(states, address, details, range));
         }
 
         // "No router forwards ports" is a pass: it must cover every device.
@@ -80,27 +82,45 @@ internal sealed class UpnpCheck(NetworkInspector inspector) : ICheck
             : new CheckResult.Executed(findings);
     }
 
-    /// <summary>The router itself, then each port it forwards.</summary>
-    private static IEnumerable<Finding> Describe(GatewayState state, IPAddress router, NetworkDetails details, Ipv4Range range)
+    /// <summary>
+    /// The router itself, once even when it offers several services (an IP and a PPP connection),
+    /// then each port it forwards, once. "Certain" only when it showed a forwarded port: some
+    /// routers answer the queries but refuse to open ports, which queries cannot tell.
+    /// </summary>
+    private static IEnumerable<Finding> Describe(IReadOnlyList<GatewayState> states, IPAddress router, NetworkDetails details, Ipv4Range range)
     {
-        var reachable = state.ExternalAddress is not { } external || UpnpAnswers.IsPublic(external);
-        var evidence = new List<string> { PortFindings.Format(Strings.UpnpGatewayEvidence, state.Gateway.ServiceType, state.Gateway.Control) };
-        evidence.Add(!state.Answered ? Strings.UpnpNoAnswerEvidence
-            : state.ExternalAddress is null ? string.Empty
-            : PortFindings.Format(reachable ? Strings.UpnpExternalEvidence : Strings.UpnpNotPublicEvidence, state.ExternalAddress));
-        if (state.Mappings.Count == NetworkInspector.MaxMappings)
+        var external = states.Select(s => s.ExternalAddress).FirstOrDefault(a => a is not null);
+        var answered = states.Any(s => s.Answered);
+        var mappings = states.SelectMany(s => s.Mappings).DistinctBy(m => (m.Protocol, m.ExternalPort, m.RemoteHost, m.InternalClient, m.InternalPort)).ToArray();
+        var reachable = external is null || UpnpAnswers.IsPublic(external);
+        var evidence = states.Select(s => PortFindings.Format(Strings.UpnpGatewayEvidence, s.Gateway.ServiceType, s.Gateway.Control)).ToList();
+        evidence.Add(!answered ? Strings.UpnpNoAnswerEvidence
+            : external is null ? string.Empty
+            : PortFindings.Format(reachable ? Strings.UpnpExternalEvidence : Strings.UpnpNotPublicEvidence, external));
+        if (states.Any(s => s.Mappings.Count == NetworkInspector.MaxMappings))
         {
             evidence.Add(PortFindings.Format(Strings.UpnpMoreMappingsEvidence, NetworkInspector.MaxMappings));
         }
 
-        yield return new Finding(CheckId, CheckArea.Network, PortFindings.Format(Strings.UpnpGatewayTitle, details.Label(router)), reachable ? Severity.Medium : Severity.Low, state.Answered ? Confidence.Certain : Confidence.Probable, router.ToString())
+        // A router that answered nothing is already said not to answer: its list was never started.
+        if (answered && states.Any(s => s.Cut))
+        {
+            evidence.Add(Strings.UpnpMappingsCutEvidence);
+        }
+
+        if (states.Sum(s => s.Skipped) is > 0 and var skipped)
+        {
+            evidence.Add(PortFindings.Format(Strings.UpnpMappingsSkippedEvidence, skipped));
+        }
+
+        yield return new Finding(CheckId, CheckArea.Network, PortFindings.Format(Strings.UpnpGatewayTitle, details.Label(router)), reachable ? Severity.Medium : Severity.Low, mappings.Length > 0 ? Confidence.Certain : Confidence.Probable, router.ToString())
         {
             Evidence = string.Join(" ", evidence.Where(e => e.Length > 0)),
             Risk = Strings.UpnpGatewayRisk,
             Fix = Strings.UpnpGatewayFix,
         };
 
-        foreach (var mapping in state.Mappings)
+        foreach (var mapping in mappings)
         {
             var target = range.Contains(mapping.InternalClient) ? mapping.InternalClient : router;
             var text = new List<string>
@@ -141,6 +161,11 @@ internal sealed class UpnpCheck(NetworkInspector inspector) : ICheck
         if (details.Sweep.TableError is not null || details.Sweep.Blocked > 0)
         {
             yield return Note(Strings.PortsDevicesIncompleteEvidence);
+        }
+
+        if (details.Unread > 0)
+        {
+            yield return Note(PortFindings.Format(Strings.UpnpUnreadEvidence, details.Unread));
         }
 
         if (details.NotAsked > 0)

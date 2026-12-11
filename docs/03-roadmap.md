@@ -62,5 +62,7 @@ Already moved (11/12/2026): Wi-Fi and Bluetooth (the whole v0.3). If still late,
   - [x] makers of the devices: IEEE lists through `scudo db update` (11/12/2026, ADR-010)
   - [x] ports and risky services: `NET-PORT-001`, `NET-SVC-001` (11/12/2026, ADR-011)
   - [x] names (mDNS, SSDP), service greetings and HTTP `Server`, UPnP IGD read-only: `NET-UPNP-001` (11/12/2026, ADR-012)
+  - [x] independent review of the whole branch and its fixes (11/12/2026)
+  - [ ] merge into `main` and tag `v0.2.0`
 - [ ] ~~v0.3 wireless~~ moved to v1.1 (11/12/2026)
 - [ ] v1.0 public (by 15/12/2026)

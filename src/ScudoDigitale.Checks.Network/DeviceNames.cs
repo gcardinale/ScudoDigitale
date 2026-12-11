@@ -133,11 +133,10 @@ internal static class DeviceNames
     public static byte[] Search(IPAddress address) =>
         Encoding.ASCII.GetBytes($"M-SEARCH * HTTP/1.1\r\nHOST: {address}:{SsdpPort}\r\nMAN: \"ssdp:discover\"\r\nMX: 1\r\nST: upnp:rootdevice\r\n\r\n");
 
-    /// <summary>The <c>LOCATION</c> of an SSDP answer, when it points inside the range.</summary>
+    /// <summary>The <c>LOCATION</c> of an SSDP answer, as sent; <see langword="null"/> when there is none.</summary>
     /// <param name="answer">The answer.</param>
-    /// <param name="range">The authorized range.</param>
-    /// <returns>The address of the description; <see langword="null"/> when it is missing or outside the range.</returns>
-    public static Uri? Location(byte[] answer, Ipv4Range range)
+    /// <returns>The text of the header.</returns>
+    public static string? Location(byte[] answer)
     {
         var lines = Encoding.Latin1.GetString(answer).Split("\r\n");
         if (!lines[0].StartsWith("HTTP/1.", StringComparison.Ordinal))
@@ -146,57 +145,58 @@ internal static class DeviceNames
         }
 
         var location = lines.FirstOrDefault(l => l.StartsWith("LOCATION:", StringComparison.OrdinalIgnoreCase));
-        return location is null ? null : Inside(location["LOCATION:".Length..].Trim(), null, range);
+        return location is null ? null : location["LOCATION:".Length..].Trim();
     }
 
     /// <summary>
-    /// The address <paramref name="text"/> points to, when it is an <c>http</c> address whose host
-    /// is an IPv4 address of the range. A host name is refused: it could resolve anywhere.
+    /// The address <paramref name="text"/> points to, when it is an <c>http</c> address of the
+    /// device itself (any port). Real devices describe themselves; an address of this computer, of
+    /// another device or a host name (which could resolve anywhere) is refused.
     /// </summary>
     /// <param name="text">An absolute or relative address.</param>
     /// <param name="baseUri">The address relative ones start from.</param>
-    /// <param name="range">The authorized range.</param>
+    /// <param name="device">The device that sent it.</param>
     /// <returns>The address; <see langword="null"/> when it is not allowed.</returns>
-    public static Uri? Inside(string text, Uri? baseUri, Ipv4Range range)
+    public static Uri? OnDevice(string text, Uri? baseUri, IPAddress device)
     {
         var ok = baseUri is null ? Uri.TryCreate(text, UriKind.Absolute, out var uri) : Uri.TryCreate(baseUri, text, out uri);
         return ok && uri!.Scheme == Uri.UriSchemeHttp && uri.HostNameType == UriHostNameType.IPv4
-            && IPAddress.TryParse(uri.Host, out var host) && range.Contains(host) ? uri : null;
+            && IPAddress.TryParse(uri.Host, out var host) && host.Equals(device) ? uri : null;
     }
 
     /// <summary>Reads the name, maker, model and port forwarding services of a UPnP description.</summary>
     /// <param name="xml">The description.</param>
     /// <param name="location">Where it was read, the base of relative addresses.</param>
-    /// <param name="range">The authorized range: services elsewhere are left out.</param>
+    /// <param name="device">The device described: services on other addresses are left out.</param>
     /// <returns>The details; <see langword="null"/> when the text is not a description.</returns>
-    public static DeviceDetails? Description(string xml, Uri location, Ipv4Range range)
+    public static DeviceDetails? Description(string xml, Uri location, IPAddress device)
     {
-        if (Parse(xml) is not { Root: { } root })
+        if (Parse(xml) is not { Root: not null } document)
         {
             return null;
         }
 
-        var device = root.Elements().FirstOrDefault(e => e.Name.LocalName == "device");
-        if (device is null)
+        var root = document.Root.Elements().FirstOrDefault(e => e.Name.LocalName == "device");
+        if (root is null)
         {
             return null;
         }
 
-        var baseUri = Value(root, "URLBase") is { } urlBase && Uri.TryCreate(urlBase, UriKind.Absolute, out var parsed) ? parsed : location;
-        var gateways = device.Descendants().Where(e => e.Name.LocalName == "service")
-            .Select(s => (Type: Value(s, "serviceType"), Control: Value(s, "controlURL")))
+        var baseUri = Raw(document.Root, "URLBase") is { } urlBase && Uri.TryCreate(urlBase, UriKind.Absolute, out var parsed) ? parsed : location;
+        var gateways = root.Descendants().Where(e => e.Name.LocalName == "service")
+            .Select(s => (Type: Raw(s, "serviceType"), Control: Raw(s, "controlURL")))
             .Where(s => GatewayServices.Contains(s.Type) && s.Control is not null)
-            .Select(s => Inside(s.Control!, baseUri, range) is { } control ? new UpnpGateway(control, s.Type!) : null)
+            .Select(s => OnDevice(s.Control!, baseUri, device) is { } control ? new UpnpGateway(control, s.Type!) : null)
             .OfType<UpnpGateway>()
             .ToArray();
-        var maker = Value(device, "manufacturer");
-        var model = Value(device, "modelName");
+        var maker = Text(root, "manufacturer");
+        var model = Text(root, "modelName");
         var both = maker is null ? model
             : model is null || model.StartsWith(maker, StringComparison.OrdinalIgnoreCase) ? model ?? maker
             : $"{maker} {model}";
         // The WPS service of a Wi-Fi router describes itself as "WPS Access Point": not a name.
-        var named = Value(device, "deviceType")?.StartsWith("urn:schemas-wifialliance-org:", StringComparison.OrdinalIgnoreCase) != true;
-        return new DeviceDetails(named && Value(device, "friendlyName") is { } name ? CleanName(name) : null, both, gateways);
+        var named = Raw(root, "deviceType")?.StartsWith("urn:schemas-wifialliance-org:", StringComparison.OrdinalIgnoreCase) != true;
+        return new DeviceDetails(named ? Text(root, "friendlyName") : null, both, gateways);
     }
 
     /// <summary>Reads an XML document without DTDs and without fetching anything it refers to.</summary>
@@ -216,17 +216,28 @@ internal static class DeviceNames
         }
     }
 
-    /// <summary>The text of the first child of <paramref name="parent"/> with that local name, cleaned.</summary>
+    /// <summary>The text of the first child of <paramref name="parent"/> with that local name, trimmed: for addresses and types.</summary>
     /// <param name="parent">The element.</param>
     /// <param name="name">The local name of the child.</param>
     /// <returns>The text; <see langword="null"/> when there is no such child or it is empty.</returns>
-    public static string? Value(XElement parent, string name) =>
-        parent.Elements().FirstOrDefault(e => e.Name.LocalName == name) is { } child && ServiceText.Clean(child.Value) is { Length: > 0 } value ? value : null;
+    public static string? Raw(XElement parent, string name) =>
+        parent.Elements().FirstOrDefault(e => e.Name.LocalName == name) is { } child && child.Value.Trim() is { Length: > 0 } value ? value : null;
 
-    /// <summary>A name made of printable characters only, at most 63 of them.</summary>
-    private static string? CleanName(string name)
+    /// <summary>The same text as a name to show: see <see cref="CleanName"/>.</summary>
+    /// <param name="parent">The element.</param>
+    /// <param name="name">The local name of the child.</param>
+    /// <returns>The text; <see langword="null"/> when there is no such child or nothing printable in it.</returns>
+    public static string? Text(XElement parent, string name) => Raw(parent, name) is { } value ? CleanName(value) : null;
+
+    /// <summary>
+    /// A name to show, at most 63 characters, without control and format characters (which could
+    /// reverse or hide text on the console); accented letters are kept.
+    /// </summary>
+    /// <param name="name">Text sent by a device.</param>
+    /// <returns>The name; <see langword="null"/> when nothing printable is left.</returns>
+    public static string? CleanName(string name)
     {
-        var clean = new string([.. name.Where(c => !char.IsControl(c))]).Trim();
+        var clean = new string([.. name.Where(c => char.GetUnicodeCategory(c) is not (System.Globalization.UnicodeCategory.Control or System.Globalization.UnicodeCategory.Format or System.Globalization.UnicodeCategory.LineSeparator or System.Globalization.UnicodeCategory.ParagraphSeparator))]).Trim();
         clean = clean.Length <= MaxNameLength ? clean : clean[..MaxNameLength].TrimEnd();
         return clean.Length > 0 ? clean : null;
     }

@@ -12,7 +12,7 @@ The roadmap also put CVE matching (the `Vulnerabilities` module: NVD, CISA KEV, 
 ### 1. Recognizing the local network
 - **A — Any private range** (RFC 1918). Simple, but it accepts a `10.0.0.0/8` company network or an office network reached through a VPN.
 - **B — Only the networks of the computer's adapters, at any size.** Closer to "local", but a computer on a `/16` company network could scan 65,536 addresses.
-- **C — A range that is private, at most `/22`, and inside the network of an adapter that is up and is not loopback, tunnel or point-to-point.** It is read again at every check, so a laptop that changes network cannot go on probing the network it has left.
+- **C — A range that is private, at most `/22`, and inside the network of an adapter that is up and is not loopback, tunnel or point-to-point.** It is read again at every check, so a laptop that changes network cannot start probing again the network it has left. Known limit (independent review of the branch, December 2026): the sweep, the port scan and the names are shared runs, started by the first check that needs them and reused by the others; a run already started goes on until it ends (at most about 12 minutes) even if the laptop leaves the network meanwhile. Reading the networks again before each device was judged not worth it in v0.2: changing network halfway through a scan is rare, and the packets for a range that is no longer attached go to the router of the new network, which normally does not route a private range that is not its own. If the new network uses the same range, the guard would accept it at the next check anyway.
 
 ### 2. CVE matching
 - **A — In v0.2**, together with the network checks.

@@ -21,7 +21,7 @@ namespace ScudoDigitale.Checks.Network;
 /// <summary>Reads the answers of a UPnP router to the read-only queries.</summary>
 internal static class UpnpAnswers
 {
-    /// <summary>Private (RFC 1918), shared (RFC 6598), loopback, link-local and "this network" addresses.</summary>
+    /// <summary>Private (RFC 1918), shared (RFC 6598), loopback, link-local, "this network", multicast and reserved addresses.</summary>
     private static readonly (uint Network, uint Mask)[] NotPublic =
     [
         (0x0A000000u, 0xFF000000u),
@@ -31,6 +31,7 @@ internal static class UpnpAnswers
         (0x7F000000u, 0xFF000000u),
         (0xA9FE0000u, 0xFFFF0000u),
         (0x00000000u, 0xFF000000u),
+        (0xE0000000u, 0xE0000000u),
     ];
 
     /// <summary>The address in an answer to <c>GetExternalIPAddress</c>.</summary>
@@ -60,6 +61,16 @@ internal static class UpnpAnswers
     }
 
     /// <summary>
+    /// Whether a UPnP fault says the list of forwarded ports has ended: error 713
+    /// (SpecifiedArrayIndexInvalid) or 714 (NoSuchEntryInArray). Any other answer means the list
+    /// was cut.
+    /// </summary>
+    /// <param name="xml">The body of the fault.</param>
+    /// <returns>Whether the list has ended.</returns>
+    public static bool IsEndOfList(string xml) =>
+        Field(xml, "errorCode") is "713" or "714";
+
+    /// <summary>
     /// Whether an address can be reached from the internet: not private, not shared by the
     /// provider (100.64.0.0/10, carrier-grade NAT), not loopback or link-local.
     /// </summary>
@@ -71,7 +82,7 @@ internal static class UpnpAnswers
     private static string? Field(string xml, string name) => DeviceNames.Parse(xml) is { } document ? Text(document, name) : null;
 
     private static string? Text(System.Xml.Linq.XDocument document, string name) =>
-        document.Descendants().FirstOrDefault(e => e.Name.LocalName == name) is { } element && ServiceText.Clean(element.Value) is { Length: > 0 } value ? value : null;
+        document.Descendants().FirstOrDefault(e => e.Name.LocalName == name) is { } element ? DeviceNames.CleanName(element.Value) : null;
 
     private static int? Number(System.Xml.Linq.XDocument document, string name) =>
         int.TryParse(Text(document, name), NumberStyles.None, CultureInfo.InvariantCulture, out var value) && value is >= 1 and <= 65535 ? value : null;

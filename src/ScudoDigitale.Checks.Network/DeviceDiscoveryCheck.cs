@@ -76,8 +76,9 @@ internal sealed class DeviceDiscoveryCheck : ICheck
             return new CheckResult.Failed(Format(Strings.InvalidNetwork, context.Target.Value));
         }
 
-        var details = await inspector.DetailsAsync(range, cancellationToken).ConfigureAwait(false);
-        var sweep = details.Sweep;
+        var names = inspector.DetailsAsync(range, cancellationToken);
+        var sweep = await inspector.SweepAsync(range, cancellationToken).ConfigureAwait(false);
+        var details = await NetworkInspector.NamesOrNoneAsync(names, sweep).ConfigureAwait(false);
         var port = inspector.Options.DiscoveryPort;
         if (Failure(sweep, port) is { } failure)
         {

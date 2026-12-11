@@ -55,7 +55,12 @@ public sealed record DevicePorts(Device Device, IReadOnlyList<int> Open, IReadOn
 /// <param name="Devices">The details of the devices that answered, by address.</param>
 /// <param name="Sweep">The sweep that found the devices.</param>
 /// <param name="NotAsked">How many devices were not asked because the time ran out.</param>
-public sealed record NetworkDetails(Ipv4Range Range, IReadOnlyDictionary<IPAddress, DeviceDetails> Devices, NetworkSweep Sweep, int NotAsked = 0)
+/// <param name="Unread">
+/// How many devices answered the UPnP search, or could not be searched, without their description
+/// being read: no answer in time, an error, too many descriptions, an address that is not theirs,
+/// or a search stopped on this computer. A router among them would not be seen.
+/// </param>
+public sealed record NetworkDetails(Ipv4Range Range, IReadOnlyDictionary<IPAddress, DeviceDetails> Devices, NetworkSweep Sweep, int NotAsked = 0, int Unread = 0)
 {
     /// <summary>The address of a device, followed by its name when it has one: <c>192.168.0.9 (Printer)</c>.</summary>
     /// <param name="address">The device.</param>
@@ -79,7 +84,9 @@ public sealed record PortMapping(string Protocol, int ExternalPort, string? Remo
 /// <param name="Answered">Whether it answered at least one query.</param>
 /// <param name="ExternalAddress">The address of the router on the internet side, as it reports it.</param>
 /// <param name="Mappings">The forwarded ports, at most <see cref="NetworkInspector.MaxMappings"/>.</param>
-public sealed record GatewayState(UpnpGateway Gateway, bool Answered, IPAddress? ExternalAddress, IReadOnlyList<PortMapping> Mappings);
+/// <param name="Cut">Whether the list of forwarded ports stopped on an error before its end.</param>
+/// <param name="Skipped">How many entries of the list could not be read and were skipped.</param>
+public sealed record GatewayState(UpnpGateway Gateway, bool Answered, IPAddress? ExternalAddress, IReadOnlyList<PortMapping> Mappings, bool Cut = false, int Skipped = 0);
 
 /// <summary>What the port scan of one network found.</summary>
 /// <param name="Range">The network.</param>
@@ -141,8 +148,8 @@ internal sealed class NetworkInspector
     /// <summary>The most forwarded ports read from one router.</summary>
     public const int MaxMappings = 32;
 
-    /// <summary>The most UPnP descriptions read from one device.</summary>
-    public const int MaxDescriptions = 2;
+    /// <summary>The most UPnP descriptions read from one device: a router may describe its router, its media server and more.</summary>
+    public const int MaxDescriptions = 4;
 
     /// <summary>The UPnP actions the program sends: queries only, never a change (ADR-009).</summary>
     internal static readonly string[] Actions = ["GetExternalIPAddress", "GetGenericPortMappingEntry"];
@@ -210,6 +217,28 @@ internal sealed class NetworkInspector
         ShareAsync(details, range, stop => RunDetailsAsync(range, stop), cancellationToken);
 
     /// <summary>
+    /// The names when they could be asked, the bare addresses otherwise: names only decorate the
+    /// findings, so an error while asking them must not make a check fail.
+    /// </summary>
+    /// <param name="names">The task of <see cref="DetailsAsync"/>.</param>
+    /// <param name="sweep">The sweep the check already has.</param>
+    /// <returns>The details, or none.</returns>
+    /// <exception cref="OperationCanceledException">The check was cancelled.</exception>
+    public static async Task<NetworkDetails> NamesOrNoneAsync(Task<NetworkDetails> names, NetworkSweep sweep)
+    {
+        ArgumentNullException.ThrowIfNull(names);
+        ArgumentNullException.ThrowIfNull(sweep);
+        try
+        {
+            return await names.ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            return new NetworkDetails(sweep.Range, new Dictionary<IPAddress, DeviceDetails>(), sweep);
+        }
+    }
+
+    /// <summary>
     /// Asks a UPnP router, with read-only queries, for its address on the internet side and the
     /// ports it forwards. Every address asked is inside <paramref name="range"/>.
     /// </summary>
@@ -220,38 +249,53 @@ internal sealed class NetworkInspector
     public async Task<GatewayState> ReadGatewayAsync(UpnpGateway gateway, Ipv4Range range, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(gateway);
-        if (DeviceNames.Inside(gateway.Control.ToString(), null, range) is null)
+        if (!IPAddress.TryParse(gateway.Control.Host, out var host) || !range.Contains(host))
         {
             return new GatewayState(gateway, false, null, []);
         }
 
         var answered = false;
         IPAddress? external = null;
-        if (await SoapAsync(gateway, Actions[0], string.Empty, cancellationToken).ConfigureAwait(false) is { } address)
+        if (await SoapAsync(gateway, Actions[0], string.Empty, cancellationToken).ConfigureAwait(false) is { Status: 200 } address)
         {
             answered = true;
-            external = UpnpAnswers.ExternalAddress(address);
+            external = UpnpAnswers.ExternalAddress(address.Body);
         }
 
         var mappings = new List<PortMapping>();
+        var (cut, skipped) = (false, 0);
         for (var index = 0; index < MaxMappings; index++)
         {
             var entry = await SoapAsync(gateway, Actions[1], $"<NewPortMappingIndex>{index}</NewPortMappingIndex>", cancellationToken).ConfigureAwait(false);
-            if (entry is null)
+            if (entry is { Status: 200 })
             {
-                break;
+                answered = true;
+                if (UpnpAnswers.Mapping(entry.Value.Body) is { } mapping)
+                {
+                    mappings.Add(mapping);
+                }
+                else
+                {
+                    skipped++;
+                }
+
+                continue;
             }
 
-            answered = true;
-            if (UpnpAnswers.Mapping(entry) is not { } mapping)
+            // Only "no such entry" (713, 714) ends the list; a timeout or another error cuts it.
+            if (entry is { } fault && UpnpAnswers.IsEndOfList(fault.Body))
             {
-                break;
+                answered = true;
+            }
+            else
+            {
+                cut = true;
             }
 
-            mappings.Add(mapping);
+            break;
         }
 
-        return new GatewayState(gateway, answered, external, mappings);
+        return new GatewayState(gateway, answered, external, mappings, cut, skipped);
     }
 
     /// <summary>
@@ -370,7 +414,7 @@ internal sealed class NetworkInspector
         var sweep = await SweepAsync(range, stop).ConfigureAwait(false);
         var devices = sweep.Devices.Where(d => !d.IsThisComputer && range.Contains(d.Address)).ToArray();
         var found = new ConcurrentDictionary<IPAddress, DeviceDetails>();
-        var notAsked = 0;
+        var (notAsked, unread) = (0, 0);
         var started = System.Diagnostics.Stopwatch.GetTimestamp();
         var parallel = new ParallelOptions { MaxDegreeOfParallelism = Options.MaxConcurrentConnections, CancellationToken = stop };
         await Parallel.ForEachAsync(devices, parallel, async (device, token) =>
@@ -381,46 +425,62 @@ internal sealed class NetworkInspector
                 return;
             }
 
-            if (await AskAsync(device.Address, range, token).ConfigureAwait(false) is { } answer)
+            var (answer, unreadHere) = await AskAsync(device.Address, token).ConfigureAwait(false);
+            if (answer is not null)
             {
                 found[device.Address] = answer;
             }
+
+            if (unreadHere)
+            {
+                Interlocked.Increment(ref unread);
+            }
         }).ConfigureAwait(false);
 
-        return new NetworkDetails(range, found, sweep, notAsked);
+        return new NetworkDetails(range, found, sweep, notAsked, unread);
     }
 
-    /// <summary>Asks one device for its name by mDNS, then for its UPnP description by SSDP.</summary>
-    private async Task<DeviceDetails?> AskAsync(IPAddress address, Ipv4Range range, CancellationToken cancellationToken)
+    /// <summary>
+    /// Asks one device for its name by mDNS, then for its UPnP description by SSDP; says whether
+    /// something it pointed to was left unread.
+    /// </summary>
+    private async Task<(DeviceDetails? Details, bool Unread)> AskAsync(IPAddress address, CancellationToken cancellationToken)
     {
         var mdns = await LimitedAsync(() => udp.ExchangeAsync(new IPEndPoint(address, DeviceNames.MdnsPort), DeviceNames.ReverseQuery(address), Options.AnswerWait, cancellationToken), cancellationToken).ConfigureAwait(false);
-        var name = mdns.Select(m => DeviceNames.ReverseAnswer(m, address)).FirstOrDefault(n => n is not null);
+        var name = mdns.Answers.Select(m => DeviceNames.ReverseAnswer(m, address)).FirstOrDefault(n => n is not null);
 
         var ssdp = await LimitedAsync(() => udp.ExchangeAsync(new IPEndPoint(address, DeviceNames.SsdpPort), DeviceNames.Search(address), Options.AnswerWait, cancellationToken), cancellationToken).ConfigureAwait(false);
+        var locations = ssdp.Answers.Select(DeviceNames.Location).OfType<string>().Distinct().ToArray();
+        var allowed = locations.Select(l => DeviceNames.OnDevice(l, null, address)).OfType<Uri>().Distinct().ToArray();
+        var unread = ssdp.Blocked || allowed.Length < locations.Length || allowed.Length > MaxDescriptions;
         var described = new List<DeviceDetails>();
-        foreach (var location in ssdp.Select(a => DeviceNames.Location(a, range)).OfType<Uri>().Distinct().Take(MaxDescriptions))
+        foreach (var location in allowed.Take(MaxDescriptions))
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, location);
             if (await FetchAsync(request, cancellationToken).ConfigureAwait(false) is { Status: 200 } answer
-                && DeviceNames.Description(answer.Body, location, range) is { } description)
+                && DeviceNames.Description(answer.Body, location, address) is { } description)
             {
                 described.Add(description);
+            }
+            else
+            {
+                unread = true;
             }
         }
 
         var model = described.Select(d => d.Model).FirstOrDefault(m => m is not null);
         name ??= described.Select(d => d.Name).FirstOrDefault(n => n is not null);
         UpnpGateway[] gateways = [.. described.SelectMany(d => d.Gateways).Distinct()];
-        return name is null && model is null && gateways.Length == 0 ? null : new DeviceDetails(name, model, gateways);
+        return (name is null && model is null && gateways.Length == 0 ? null : new DeviceDetails(name, model, gateways), unread);
     }
 
-    /// <summary>Sends one read-only UPnP action; the answer, when the router accepted it.</summary>
-    private async Task<string?> SoapAsync(UpnpGateway gateway, string action, string arguments, CancellationToken cancellationToken)
+    /// <summary>Sends one read-only UPnP action; the status and the answer, or <see langword="null"/> when none came.</summary>
+    private async Task<(int Status, string Body)?> SoapAsync(UpnpGateway gateway, string action, string arguments, CancellationToken cancellationToken)
     {
         var body = $"<?xml version=\"1.0\"?><s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:{action} xmlns:u=\"{gateway.ServiceType}\">{arguments}</u:{action}></s:Body></s:Envelope>";
         using var request = new HttpRequestMessage(HttpMethod.Post, gateway.Control) { Content = new StringContent(body, Encoding.UTF8, "text/xml") };
         request.Headers.TryAddWithoutValidation("SOAPAction", $"\"{gateway.ServiceType}#{action}\"");
-        return await FetchAsync(request, cancellationToken).ConfigureAwait(false) is { Status: 200 } answer ? answer.Body : null;
+        return await FetchAsync(request, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -553,8 +613,8 @@ internal sealed class NetworkInspector
         public Task<string?> ReadAsync(IPAddress address, int port, ServiceProbe probe, TimeSpan timeout, CancellationToken cancellationToken) =>
             Task.FromResult<string?>(null);
 
-        public Task<IReadOnlyList<byte[]>> ExchangeAsync(IPEndPoint target, byte[] request, TimeSpan wait, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<byte[]>>([]);
+        public Task<UdpAnswers> ExchangeAsync(IPEndPoint target, byte[] request, TimeSpan wait, CancellationToken cancellationToken) =>
+            Task.FromResult(new UdpAnswers([]));
     }
 
     /// <summary>A run in progress or done, with who is waiting for it.</summary>

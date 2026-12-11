@@ -55,6 +55,25 @@ public sealed class NetworkCheckOptionsTests
     }
 
     [Theory]
+    [InlineData(1, true)]
+    [InlineData(30 * 60 * 1000, true)]
+    [InlineData(30 * 60 * 1000 + 1, false)]
+    [InlineData(0, false)]
+    public void PortScanBudget_WhenSet_ShouldAcceptUpToHalfAnHourSoTheChecksStayUnderTheEngineLimit(int milliseconds, bool kept)
+    {
+        var value = TimeSpan.FromMilliseconds(milliseconds);
+
+        if (kept)
+        {
+            Assert.Equal(value, new NetworkCheckOptions { PortScanBudget = value }.PortScanBudget);
+        }
+        else
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new NetworkCheckOptions { PortScanBudget = value });
+        }
+    }
+
+    [Theory]
     [InlineData(1)]
     [InlineData(64)]
     public void MaxConnectionsPerDevice_WhenInRange_ShouldBeKept(int value) =>

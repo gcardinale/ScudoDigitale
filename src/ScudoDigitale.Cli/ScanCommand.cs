@@ -329,9 +329,10 @@ internal static class ScanCommand
         return null;
     }
 
-    /// <summary>Prints each network with all its adapters and asks for one confirmation, unless <c>--yes</c> was given.</summary>
     /// <summary>The options of the network checks the request asks for.</summary>
     private static NetworkCheckOptions NetworkOptions(ScanRequest request) => new() { IncludeIndustrialPorts = request.Industrial };
+
+    /// <summary>Prints each network with all its adapters and asks for one confirmation, unless <c>--yes</c> was given.</summary>
 
     private static bool ConfirmNetworks(IReadOnlyList<NetworkChoice> networks, ScanRequest request, TextReader input, TextWriter output)
     {

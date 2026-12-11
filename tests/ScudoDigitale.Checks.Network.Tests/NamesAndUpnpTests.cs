@@ -234,7 +234,8 @@ public sealed class NamesAndUpnpTests
         using var culture = new UiCulture("en-US");
         var finding = Assert.Single(Executed(await checks[3].RunAsync(Context(), TestContext.Current.CancellationToken)));
 
-        Assert.Equal(($"It offers the UPnP service urn:schemas-upnp-org:service:WANIPConnection:1 at {Control}.", Severity.Medium), (finding.Evidence, finding.Severity));
+        // It answered, but showed no forwarded port: some routers answer and still refuse to open ports.
+        Assert.Equal(($"It offers the UPnP service urn:schemas-upnp-org:service:WANIPConnection:1 at {Control}.", Severity.Medium, Confidence.Probable), (finding.Evidence, finding.Severity, finding.Confidence));
     }
 
     [Fact]
@@ -252,14 +253,111 @@ public sealed class NamesAndUpnpTests
     }
 
     [Fact]
-    public async Task Upnp_WhenAnEntryCannotBeRead_ShouldStopThere()
+    public async Task Upnp_WhenAnEntryCannotBeRead_ShouldSkipItReadTheRestAndSaySo()
     {
-        var router = Router("203.0.113.7", UpnpXml.Mapping(8080, "TCP", "192.168.0.9", 80), "<NewExternalPort>x</NewExternalPort>", UpnpXml.Mapping(9090, "TCP", "192.168.0.9", 90));
+        var router = Router("203.0.113.7", UpnpXml.Mapping(8080, "TCP", "192.168.0.9", 80), "<NewExternalPort>x</NewExternalPort>", UpnpXml.Mapping(23, "TCP", "192.168.0.9", 23));
         var checks = Create(new FakeProber().Open("192.168.0.1", 80), udp: new FakeUdp().Upnp("192.168.0.1", Description), router: router);
 
+        using var culture = new UiCulture("en-US");
+        var findings = Executed(await checks[3].RunAsync(Context(), TestContext.Current.CancellationToken));
+
+        Assert.Equal([Severity.Medium, Severity.Medium, Severity.High], findings.Select(f => f.Severity));
+        Assert.EndsWith("Entries of the list of forwarded ports that could not be read: 1.", findings[0].Evidence, StringComparison.Ordinal);
+        Assert.DoesNotContain("stopped on an error", findings[0].Evidence, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(null, true)]
+    public async Task Upnp_WhenTheListStopsOnAnError_ShouldSaySoAndKeepWhatWasRead(int? faultAt, bool mute)
+    {
+        // A fault other than "no such entry", or no answer at all, cuts the list: a risky port may follow.
+        var router = new FakeRouter { Control = Control, External = "203.0.113.7", Mappings = [UpnpXml.Mapping(8080, "TCP", "192.168.0.9", 80), UpnpXml.Mapping(23, "TCP", "192.168.0.9", 23)], FaultAt = faultAt }
+            .Describe(Description, UpnpXml.Router(control: "/ctl/IPConn"));
+        var options = Fast with { ReadTimeout = mute ? TimeSpan.FromMilliseconds(200) : TimeSpan.FromSeconds(2) };
+        var checks = Create(new FakeProber().Open("192.168.0.1", 80), udp: new FakeUdp().Upnp("192.168.0.1", Description), router: mute ? Slow(router) : router, options: options);
+
+        using var culture = new UiCulture("en-US");
+        var findings = Executed(await checks[3].RunAsync(Context(), TestContext.Current.CancellationToken));
+
+        Assert.EndsWith("The list of forwarded ports stopped on an error before its end: a port forwarded to a risky service may be missing.", findings[0].Evidence, StringComparison.Ordinal);
+        Assert.Equal([Severity.Medium, Severity.Medium], findings.Select(f => f.Severity));
+    }
+
+    [Fact]
+    public async Task Upnp_WhenARouterOffersTwoServices_ShouldReportItOnceWithEachPortOnce()
+    {
+        var both = UpnpXml.Router(control: "/ctl/IPConn", ppp: "/ctl/IPConn");
+        var router = new FakeRouter { Control = Control, External = "203.0.113.7", Mappings = [UpnpXml.Mapping(8080, "TCP", "192.168.0.9", 80)] }.Describe(Description, both);
+        var checks = Create(new FakeProber().Open("192.168.0.1", 80), udp: new FakeUdp().Upnp("192.168.0.1", Description), router: router);
+
+        using var culture = new UiCulture("en-US");
         var findings = Executed(await checks[3].RunAsync(Context(), TestContext.Current.CancellationToken));
 
         Assert.Equal(2, findings.Count);
+        Assert.StartsWith($"It offers the UPnP service urn:schemas-upnp-org:service:WANIPConnection:1 at {Control}. It offers the UPnP service urn:schemas-upnp-org:service:WANPPPConnection:1 at {Control}.", findings[0].Evidence, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("http://router.lan:5000/rootDesc.xml")]
+    [InlineData("http://192.168.0.9:5000/rootDesc.xml")]
+    [InlineData("http://192.168.0.1:5000/missing.xml")]
+    public async Task Upnp_WhenADescriptionIsLeftUnread_ShouldNotPass(string location)
+    {
+        var checks = Create(new FakeProber().Open("192.168.0.1", 80), udp: new FakeUdp().Upnp("192.168.0.1", location));
+
+        using var culture = new UiCulture("en-US");
+        var failed = Assert.IsType<CheckResult.Failed>(await checks[3].RunAsync(Context(), TestContext.Current.CancellationToken));
+
+        Assert.EndsWith("1 devices answered the UPnP search, or could not be searched, without their description being read (no answer in time, an error, an address that is not theirs, or a search stopped on this computer): a router among them would not be seen.", failed.Error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Upnp_WhenTheSearchIsStoppedOnThisComputer_ShouldNotPass()
+    {
+        var udp = new FakeUdp();
+        udp.Blocked.Add(("192.168.0.1", DeviceNames.SsdpPort));
+        var checks = Create(new FakeProber().Open("192.168.0.1", 80), udp: udp);
+
+        Assert.IsType<CheckResult.Failed>(await checks[3].RunAsync(Context(), TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Upnp_WhenADeviceHasMoreDescriptionsThanAreRead_ShouldReadFourAndNotPass()
+    {
+        var locations = Enumerable.Range(1, 5).Select(i => new Uri($"http://192.168.0.1:5000/d{i}.xml")).ToArray();
+        var router = new FakeRouter();
+        foreach (var location in locations)
+        {
+            router.Describe(location, UpnpXml.Device("urn:schemas-upnp-org:device:MediaServer:1", "Media", "ACME", "M1"));
+        }
+
+        var checks = Create(new FakeProber().Open("192.168.0.1", 80), udp: new FakeUdp().Upnp("192.168.0.1", locations), router: router);
+
+        Assert.IsType<CheckResult.Failed>(await checks[3].RunAsync(Context(), TestContext.Current.CancellationToken));
+        Assert.Equal(NetworkInspector.MaxDescriptions, router.Sent.Count);
+    }
+
+    [Fact]
+    public async Task Checks_WhenAskingTheNamesFails_ShouldListTheBareAddresses()
+    {
+        var udp = new FakeUdp { Failure = new InvalidOperationException("broken") };
+        var checks = Create(new FakeProber().Open("192.168.0.1", 80, 23), udp: udp);
+
+        using var culture = new UiCulture("en-US");
+        Assert.Equal("Device on the network: 192.168.0.1", Assert.Single(Executed(await checks[0].RunAsync(Context(), TestContext.Current.CancellationToken))).Title);
+        Assert.Equal("Open ports on 192.168.0.1", Assert.Single(Executed(await checks[1].RunAsync(Context(), TestContext.Current.CancellationToken))).Title);
+        Assert.Equal("Telnet open on 192.168.0.1", Assert.Single(Executed(await checks[2].RunAsync(Context(), TestContext.Current.CancellationToken))).Title);
+    }
+
+    [Fact]
+    public async Task NamesOrNone_WhenCancelled_ShouldStillThrow()
+    {
+        var sweep = new NetworkSweep(Ipv4Range.TryParse(Range, out var range) ? range : null!, [], null);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => NetworkInspector.NamesOrNoneAsync(Task.FromCanceled<NetworkDetails>(new CancellationToken(true)), sweep));
+        await Assert.ThrowsAsync<ArgumentNullException>(() => NetworkInspector.NamesOrNoneAsync(null!, sweep));
+        await Assert.ThrowsAsync<ArgumentNullException>(() => NetworkInspector.NamesOrNoneAsync(Task.FromResult<NetworkDetails>(null!), null!));
     }
 
     [Fact]
@@ -314,7 +412,7 @@ public sealed class NamesAndUpnpTests
     {
         var outside = new Uri("http://10.0.0.1:5000/rootDesc.xml");
         var named = new Uri("http://router.lan:5000/rootDesc.xml");
-        var udp = new FakeUdp().Upnp("192.168.0.1", Description, outside, named);
+        var udp = new FakeUdp().Upnp("192.168.0.1", Description, outside, named, new Uri("http://192.168.0.14:8080/x"), new Uri("http://192.168.0.9:502/"));
         var router = new FakeRouter().Describe(Description, UpnpXml.Router(control: "http://10.0.0.1/ctl")).Describe(outside, UpnpXml.Router(control: "/ctl"));
         var checks = Create(new FakeProber().Open("192.168.0.1", 80, 23), reader: new FakeReader(), udp: udp, router: router, own: "192.168.0.14");
 
@@ -349,8 +447,8 @@ public sealed class NamesAndUpnpTests
     {
         var checks = NetworkChecks.Create(new FakeNeighbors(), new FakeProber(), () => [], new NetworkCheckOptions());
 
-        // 2 minutes for the sweep, 10 of budget, 2 x 1 s of mDNS and SSDP, 2 x 2 s of descriptions.
-        var names = TimeSpan.FromMinutes(12) + TimeSpan.FromSeconds(6);
+        // 2 minutes for the sweep, 10 of budget, 2 x 1 s of mDNS and SSDP, 4 x 2 s of descriptions.
+        var names = TimeSpan.FromMinutes(12) + TimeSpan.FromSeconds(10);
         Assert.Equal(names, checks[0].Timeout);
         Assert.Equal(names + TimeSpan.FromSeconds(2 * 33), checks[3].Timeout);
     }
@@ -401,10 +499,13 @@ public sealed class NamesAndUpnpTests
     private static string Oversized() =>
         UpnpXml.Router(control: "/ctl/IPConn").Replace("<root", "<!--" + new string('é', 20_000) + "--><root", StringComparison.Ordinal) + new string(' ', 30_000);
 
+    /// <summary>A router whose queries never answer in time, while its description does.</summary>
+    private static HttpMessageHandler Slow(FakeRouter router) => new SlowQueries(router);
+
     private static FakeRouter Router(string? external, params string[] mappings) =>
         new FakeRouter { Control = Control, External = external, Mappings = [.. mappings] }.Describe(Description, UpnpXml.Router(control: "/ctl/IPConn"));
 
-    private static IReadOnlyList<ICheck> Create(FakeProber prober, FakeReader? reader = null, FakeUdp? udp = null, FakeRouter? router = null, NetworkCheckOptions? options = null, string? own = null) =>
+    private static IReadOnlyList<ICheck> Create(FakeProber prober, FakeReader? reader = null, FakeUdp? udp = null, HttpMessageHandler? router = null, NetworkCheckOptions? options = null, string? own = null) =>
         NetworkChecks.Create(new FakeNeighbors(), prober, () => own is null ? [] : [IPAddress.Parse(own)], options ?? Fast, reader: reader, udp: udp, http: router ?? new FakeRouter());
 
     private static IReadOnlyList<Finding> Executed(CheckResult result) => Assert.IsType<CheckResult.Executed>(result).Findings;
@@ -432,13 +533,21 @@ internal sealed class FakeUdp : IUdpExchange
         return this;
     }
 
-    public FakeUdp Upnp(string address, params Uri[] locations)
+    public FakeUdp Upnp(string address, params Uri[] locations) => Upnp(address, [.. locations.Select(l => l.ToString())]);
+
+    public FakeUdp Upnp(string address, params string[] locations)
     {
         answers[(address, DeviceNames.SsdpPort)] = [.. locations.Select(l => Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\nST: upnp:rootdevice\r\nLOCATION: {l}\r\n\r\n"))];
         return this;
     }
 
-    public async Task<IReadOnlyList<byte[]>> ExchangeAsync(IPEndPoint target, byte[] request, TimeSpan wait, CancellationToken cancellationToken)
+    /// <summary>The (address, port) whose questions are stopped on this computer.</summary>
+    public HashSet<(string Address, int Port)> Blocked { get; } = [];
+
+    /// <summary>Thrown by every exchange, to show that an error while asking names breaks nothing else.</summary>
+    public Exception? Failure { get; init; }
+
+    public async Task<UdpAnswers> ExchangeAsync(IPEndPoint target, byte[] request, TimeSpan wait, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         Sent.Enqueue(target);
@@ -447,7 +556,13 @@ internal sealed class FakeUdp : IUdpExchange
             await Task.Delay(Delay, CancellationToken.None);
         }
 
-        return answers.TryGetValue((target.Address.ToString(), target.Port), out var found) ? found : [];
+        if (Failure is not null)
+        {
+            throw Failure;
+        }
+
+        var key = (target.Address.ToString(), target.Port);
+        return new UdpAnswers(answers.TryGetValue(key, out var found) ? found : [], Blocked.Contains(key));
     }
 }
 
@@ -491,6 +606,9 @@ internal sealed partial class FakeRouter : HttpMessageHandler
 
     public TimeSpan Delay { get; init; }
 
+    /// <summary>The index of the list of forwarded ports at which the router answers another fault than "no such entry".</summary>
+    public int? FaultAt { get; init; }
+
     public FakeRouter Describe(Uri location, string body, HttpStatusCode status = HttpStatusCode.OK)
     {
         documents[location] = (body, status);
@@ -528,6 +646,11 @@ internal sealed partial class FakeRouter : HttpMessageHandler
         }
 
         var index = int.Parse(Index().Match(body).Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+        if (index == FaultAt)
+        {
+            return new HttpResponseMessage(HttpStatusCode.InternalServerError) { Content = new StringContent("<errorCode>501</errorCode>") };
+        }
+
         return index < Mappings.Count ? Ok(UpnpXml.Envelope(Mappings[index])) : new HttpResponseMessage(HttpStatusCode.InternalServerError) { Content = new StringContent("<errorCode>713</errorCode>") };
     }
 
@@ -535,4 +658,19 @@ internal sealed partial class FakeRouter : HttpMessageHandler
 
     [GeneratedRegex("<NewPortMappingIndex>(\\d+)</NewPortMappingIndex>")]
     private static partial Regex Index();
+}
+
+/// <summary>Passes descriptions to the router, but lets the read-only queries wait for their whole time limit.</summary>
+internal sealed class SlowQueries(FakeRouter router) : DelegatingHandler(router)
+{
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        var index = request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync(cancellationToken);
+        if (index.Contains("<NewPortMappingIndex>1<", StringComparison.Ordinal))
+        {
+            await Task.Delay(TimeSpan.FromSeconds(30), cancellationToken);
+        }
+
+        return await base.SendAsync(request, cancellationToken);
+    }
 }

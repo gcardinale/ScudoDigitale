@@ -72,13 +72,15 @@ internal sealed class RiskyServicesCheck(NetworkInspector inspector) : ICheck
             return new CheckResult.Failed(PortFindings.Format(Strings.InvalidNetwork, context.Target.Value));
         }
 
+        // Waiting for the names from the start keeps them asked once, even when other checks give up on them.
+        var names = inspector.DetailsAsync(range, cancellationToken);
         var scan = await inspector.ScanPortsAsync(range, cancellationToken).ConfigureAwait(false);
         if (PortFindings.Failure(scan, inspector.Options) is { } failure)
         {
             return new CheckResult.Failed(failure);
         }
 
-        var details = await inspector.DetailsAsync(range, cancellationToken).ConfigureAwait(false);
+        var details = await NetworkInspector.NamesOrNoneAsync(names, scan.Sweep).ConfigureAwait(false);
         var incomplete = PortFindings.Incomplete(scan, CheckId, inspector.Options).ToArray();
         var findings = new List<Finding>(incomplete);
         foreach (var device in scan.Devices)

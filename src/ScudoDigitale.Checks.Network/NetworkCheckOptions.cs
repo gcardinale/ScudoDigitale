@@ -85,16 +85,16 @@ public sealed record NetworkCheckOptions
     public bool IncludeIndustrialPorts { get; init; }
 
     /// <summary>
-    /// How long the port check goes on starting devices. Default 10 minutes, at most one hour: the
+    /// How long the port check goes on starting devices. Default 10 minutes, at most 30 minutes: the
     /// devices not started by then are reported as not tried, and what was found is kept.
     /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">The value is zero, negative or above one hour.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The value is zero, negative or above 30 minutes.</exception>
     public TimeSpan PortScanBudget
     {
         get => portScanBudget;
-        init => portScanBudget = value > TimeSpan.Zero && value <= TimeSpan.FromHours(1)
+        init => portScanBudget = value > TimeSpan.Zero && value <= TimeSpan.FromMinutes(30)
             ? value
-            : throw new ArgumentOutOfRangeException(nameof(PortScanBudget), value, "Must be positive and at most one hour.");
+            : throw new ArgumentOutOfRangeException(nameof(PortScanBudget), value, "Must be positive and at most 30 minutes.");
     }
 
     /// <summary>

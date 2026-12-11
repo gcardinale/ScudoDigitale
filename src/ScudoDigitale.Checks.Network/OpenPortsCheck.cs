@@ -59,13 +59,15 @@ internal sealed class OpenPortsCheck(NetworkInspector inspector) : ICheck
             return new CheckResult.Failed(PortFindings.Format(Strings.InvalidNetwork, context.Target.Value));
         }
 
+        // Waiting for the names from the start keeps them asked once, even when other checks give up on them.
+        var names = inspector.DetailsAsync(range, cancellationToken);
         var scan = await inspector.ScanPortsAsync(range, cancellationToken).ConfigureAwait(false);
         if (PortFindings.Failure(scan, inspector.Options) is { } failure)
         {
             return new CheckResult.Failed(failure);
         }
 
-        var details = await inspector.DetailsAsync(range, cancellationToken).ConfigureAwait(false);
+        var details = await NetworkInspector.NamesOrNoneAsync(names, scan.Sweep).ConfigureAwait(false);
         var findings = PortFindings.Incomplete(scan, CheckId, inspector.Options).ToList();
         findings.AddRange(scan.Devices.Where(d => d.Open.Count > 0).Select(d =>
             new Finding(CheckId, CheckArea.Network, PortFindings.Format(Strings.OpenPortsDeviceTitle, details.Label(d.Device.Address)), Severity.Info, Confidence.Certain, d.Device.Address.ToString())

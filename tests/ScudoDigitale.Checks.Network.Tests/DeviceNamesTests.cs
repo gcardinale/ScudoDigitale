@@ -22,9 +22,9 @@ namespace ScudoDigitale.Checks.Network.Tests;
 /// <summary>The messages of mDNS, SSDP and UPnP: from memory, and on this computer's loopback address only.</summary>
 public sealed class DeviceNamesTests
 {
-    private static readonly Ipv4Range Home = Ipv4Range.TryParse("192.168.0.0/24", out var home) ? home : throw new InvalidOperationException();
-
     private static readonly IPAddress Printer = IPAddress.Parse("192.168.0.9");
+
+    private static readonly IPAddress Router = IPAddress.Parse("192.168.0.1");
 
     [Fact]
     public void ReverseQuery_WhenBuilt_ShouldAskThePtrOfTheReverseNameWithAUnicastAnswer()
@@ -92,20 +92,29 @@ public sealed class DeviceNamesTests
         Assert.Equal("M-SEARCH * HTTP/1.1\r\nHOST: 192.168.0.9:1900\r\nMAN: \"ssdp:discover\"\r\nMX: 1\r\nST: upnp:rootdevice\r\n\r\n", Encoding.ASCII.GetString(DeviceNames.Search(Printer)));
 
     [Theory]
-    [InlineData("HTTP/1.1 200 OK\r\nST: upnp:rootdevice\r\nLocation: http://192.168.0.1:49152/desc.xml\r\n\r\n", "http://192.168.0.1:49152/desc.xml")]
-    [InlineData("HTTP/1.1 200 OK\r\nLOCATION: http://10.0.0.1/desc.xml\r\n\r\n", null)]
-    [InlineData("HTTP/1.1 200 OK\r\nLOCATION: http://router.lan/desc.xml\r\n\r\n", null)]
-    [InlineData("HTTP/1.1 200 OK\r\nLOCATION: https://192.168.0.1/desc.xml\r\n\r\n", null)]
-    [InlineData("HTTP/1.1 200 OK\r\nLOCATION: not an address\r\n\r\n", null)]
+    [InlineData("HTTP/1.1 200 OK\r\nST: upnp:rootdevice\r\nLocation:  http://192.168.0.1:49152/desc.xml \r\n\r\n", "http://192.168.0.1:49152/desc.xml")]
+    [InlineData("HTTP/1.1 200 OK\r\nLOCATION: http://router.lan/desc.xml\r\n\r\n", "http://router.lan/desc.xml")]
     [InlineData("HTTP/1.1 200 OK\r\nST: upnp:rootdevice\r\n\r\n", null)]
     [InlineData("NOTIFY * HTTP/1.1\r\nLOCATION: http://192.168.0.1/desc.xml\r\n\r\n", null)]
-    public void Location_WhenAnSsdpAnswerArrives_ShouldKeepOnlyAnHttpAddressInsideTheRange(string answer, string? expected) =>
-        Assert.Equal(expected, DeviceNames.Location(Encoding.ASCII.GetBytes(answer), Home)?.ToString());
+    public void Location_WhenAnSsdpAnswerArrives_ShouldGiveItsLocationHeader(string answer, string? expected) =>
+        Assert.Equal(expected, DeviceNames.Location(Encoding.ASCII.GetBytes(answer)));
+
+    [Theory]
+    [InlineData("http://192.168.0.1:49152/desc.xml", "http://192.168.0.1:49152/desc.xml")]
+    [InlineData("http://192.168.0.2/desc.xml", null)]
+    [InlineData("http://192.168.0.14:8080/x", null)]
+    [InlineData("http://10.0.0.1/desc.xml", null)]
+    [InlineData("http://192.168.0.1@10.0.0.1/desc.xml", null)]
+    [InlineData("http://router.lan/desc.xml", null)]
+    [InlineData("https://192.168.0.1/desc.xml", null)]
+    [InlineData("not an address", null)]
+    public void OnDevice_WhenADevicePointsSomewhere_ShouldAcceptOnlyAnHttpAddressOfItself(string text, string? expected) =>
+        Assert.Equal(expected, DeviceNames.OnDevice(text, null, Router)?.ToString());
 
     [Fact]
     public void Description_WhenARouterDescribesItself_ShouldGiveNameModelAndItsPortForwardingServices()
     {
-        var details = DeviceNames.Description(UpnpXml.Router(control: "/ctl/IPConn", ppp: "http://192.168.0.1:5000/ctl/PPP"), new Uri("http://192.168.0.1:5000/rootDesc.xml"), Home)!;
+        var details = DeviceNames.Description(UpnpXml.Router(control: "/ctl/IPConn", ppp: "http://192.168.0.1:5000/ctl/PPP"), new Uri("http://192.168.0.1:5000/rootDesc.xml"), Router)!;
 
         Assert.Equal(("Home Router", "ACME AR-100"), (details.Name, details.Model));
         Assert.Equal(
@@ -117,19 +126,32 @@ public sealed class DeviceNamesTests
     }
 
     [Fact]
+    public void Description_WhenNamesAreAccentedOrAddressesLong_ShouldKeepThemWhole()
+    {
+        var control = "/ctl/" + new string('x', 150);
+        var xml = UpnpXml.Router(control: control).Replace("Home Router", "Stampante dell’Ufficio \u202Eevil", StringComparison.Ordinal);
+
+        var details = DeviceNames.Description(xml, new Uri("http://192.168.0.1:5000/rootDesc.xml"), Router)!;
+
+        Assert.Equal("Stampante dell’Ufficio evil", details.Name);
+        Assert.Equal(new Uri("http://192.168.0.1:5000" + control), Assert.Single(details.Gateways).Control);
+    }
+
+    [Fact]
     public void Description_WhenItHasAUrlBase_ShouldResolveRelativeAddressesFromIt()
     {
-        var details = DeviceNames.Description(UpnpXml.Router(control: "ctl", urlBase: "http://192.168.0.1:8000/upnp/"), new Uri("http://192.168.0.1:5000/rootDesc.xml"), Home)!;
+        var details = DeviceNames.Description(UpnpXml.Router(control: "ctl", urlBase: "http://192.168.0.1:8000/upnp/"), new Uri("http://192.168.0.1:5000/rootDesc.xml"), Router)!;
 
         Assert.Equal(new Uri("http://192.168.0.1:8000/upnp/ctl"), Assert.Single(details.Gateways).Control);
     }
 
     [Theory]
     [InlineData("http://10.0.0.1/ctl")]
+    [InlineData("http://192.168.0.2/ctl")]
     [InlineData("http://router.lan/ctl")]
     [InlineData("https://192.168.0.1/ctl")]
     public void Description_WhenAServiceIsOutsideTheRange_ShouldLeaveItOut(string control) =>
-        Assert.Empty(DeviceNames.Description(UpnpXml.Router(control: control), new Uri("http://192.168.0.1:5000/rootDesc.xml"), Home)!.Gateways);
+        Assert.Empty(DeviceNames.Description(UpnpXml.Router(control: control), new Uri("http://192.168.0.1:5000/rootDesc.xml"), Router)!.Gateways);
 
     [Theory]
     [InlineData("ACME", "ACME AR-100", "ACME AR-100")]
@@ -138,12 +160,12 @@ public sealed class DeviceNamesTests
     [InlineData(null, "AR-100", "AR-100")]
     [InlineData(null, null, null)]
     public void Description_WhenMakerAndModelAreGiven_ShouldNameEachOnce(string? maker, string? model, string? expected) =>
-        Assert.Equal(expected, DeviceNames.Description(UpnpXml.Device("urn:schemas-upnp-org:device:MediaServer:1", "Media", maker, model), new Uri("http://192.168.0.9/d.xml"), Home)!.Model);
+        Assert.Equal(expected, DeviceNames.Description(UpnpXml.Device("urn:schemas-upnp-org:device:MediaServer:1", "Media", maker, model), new Uri("http://192.168.0.9/d.xml"), Printer)!.Model);
 
     [Fact]
     public void Description_WhenItIsTheWpsServiceOfAWiFiRouter_ShouldNotTakeItsGenericNameAsTheName()
     {
-        var details = DeviceNames.Description(UpnpXml.Device("urn:schemas-wifialliance-org:device:WFADevice:1", "WPS Access Point", "SERCOMM", "VD5244BV2"), new Uri("http://192.168.0.1:49152/wps_device.xml"), Home)!;
+        var details = DeviceNames.Description(UpnpXml.Device("urn:schemas-wifialliance-org:device:WFADevice:1", "WPS Access Point", "SERCOMM", "VD5244BV2"), new Uri("http://192.168.0.1:49152/wps_device.xml"), Router)!;
 
         Assert.Equal((null, "SERCOMM VD5244BV2"), (details.Name, details.Model));
     }
@@ -153,11 +175,11 @@ public sealed class DeviceNamesTests
     [InlineData("<root><specVersion/></root>")]
     [InlineData("<!DOCTYPE root [<!ENTITY x \"y\">]><root><device><friendlyName>&x;</friendlyName></device></root>")]
     public void Description_WhenTheTextIsNotADescription_ShouldBeIgnored(string xml) =>
-        Assert.Null(DeviceNames.Description(xml, new Uri("http://192.168.0.1/d.xml"), Home));
+        Assert.Null(DeviceNames.Description(xml, new Uri("http://192.168.0.1/d.xml"), Router));
 
     [Fact]
     public void Description_WhenTheDocumentIsHuge_ShouldBeRefused() =>
-        Assert.Null(DeviceNames.Description($"<root><device><friendlyName>{new string('a', DeviceNames.MaxDocumentBytes)}</friendlyName></device></root>", new Uri("http://192.168.0.1/d.xml"), Home));
+        Assert.Null(DeviceNames.Description($"<root><device><friendlyName>{new string('a', DeviceNames.MaxDocumentBytes)}</friendlyName></device></root>", new Uri("http://192.168.0.1/d.xml"), Router));
 
     [Fact]
     public void ExternalAddress_WhenTheRouterAnswers_ShouldReadIt()
@@ -203,6 +225,10 @@ public sealed class DeviceNamesTests
     [InlineData("127.0.0.1", false)]
     [InlineData("169.254.1.1", false)]
     [InlineData("0.0.0.0", false)]
+    [InlineData("224.0.0.1", false)]
+    [InlineData("240.0.0.1", false)]
+    [InlineData("255.255.255.255", false)]
+    [InlineData("223.255.255.254", true)]
     public void IsPublic_WhenTheRouterReportsAnAddress_ShouldTellWhetherTheInternetReachesIt(string address, bool expected) =>
         Assert.Equal(expected, UpnpAnswers.IsPublic(IPAddress.Parse(address)));
 
@@ -223,7 +249,8 @@ public sealed class DeviceNamesTests
         var answers = await new UdpExchange().ExchangeAsync(target, "hello"u8.ToArray(), TimeSpan.FromMilliseconds(500), TestContext.Current.CancellationToken);
         await answering;
 
-        Assert.Equal(["hello!", "again"], answers.Select(a => Encoding.ASCII.GetString(a)));
+        Assert.Equal(["hello!", "again"], answers.Answers.Select(a => Encoding.ASCII.GetString(a)));
+        Assert.False(answers.Blocked);
     }
 
     [Fact]
@@ -242,7 +269,7 @@ public sealed class DeviceNamesTests
         var answers = await new UdpExchange().ExchangeAsync((IPEndPoint)device.Client.LocalEndPoint!, [1], TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         await answering;
 
-        Assert.Equal(UdpExchange.MaxAnswers, answers.Count);
+        Assert.Equal(UdpExchange.MaxAnswers, answers.Answers.Count);
     }
 
     [Fact]
@@ -254,7 +281,22 @@ public sealed class DeviceNamesTests
             port = ((IPEndPoint)closed.Client.LocalEndPoint!).Port;
         }
 
-        Assert.Empty(await new UdpExchange().ExchangeAsync(new IPEndPoint(IPAddress.Loopback, port), [1], TimeSpan.FromMilliseconds(300), TestContext.Current.CancellationToken));
+        var answers = await new UdpExchange().ExchangeAsync(new IPEndPoint(IPAddress.Loopback, port), [1], TimeSpan.FromMilliseconds(300), TestContext.Current.CancellationToken);
+
+        Assert.Equal((0, false), (answers.Answers.Count, answers.Blocked));
+    }
+
+    [Theory]
+    [InlineData(SocketError.AccessDenied, true)]
+    [InlineData(SocketError.NetworkUnreachable, true)]
+    [InlineData(SocketError.ConnectionReset, false)]
+    public async Task ExchangeAsync_WhenTheQuestionCannotLeave_ShouldSayItWasStoppedHere(SocketError error, bool blocked)
+    {
+        var exchange = new UdpExchange((_, _, _, _) => throw new SocketException((int)error));
+
+        var answers = await exchange.ExchangeAsync(new IPEndPoint(IPAddress.Loopback, 9), [1], TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken);
+
+        Assert.Equal((0, blocked), (answers.Answers.Count, answers.Blocked));
     }
 
     [Fact]

@@ -292,4 +292,13 @@
   <data name="UpnpDevicesFailed" xml:space="preserve">
     <value>Non è stato possibile trovare i dispositivi, quindi a nessun router è stato chiesto nulla: {0}</value>
   </data>
+  <data name="UpnpMappingsCutEvidence" xml:space="preserve">
+    <value>L'elenco delle porte inoltrate si è interrotto per un errore prima della fine: potrebbe mancare una porta inoltrata verso un servizio a rischio.</value>
+  </data>
+  <data name="UpnpMappingsSkippedEvidence" xml:space="preserve">
+    <value>Voci dell'elenco delle porte inoltrate che non si sono potute leggere: {0}.</value>
+  </data>
+  <data name="UpnpUnreadEvidence" xml:space="preserve">
+    <value>{0} dispositivi hanno risposto alla ricerca UPnP, o non è stato possibile cercarli, senza che si potesse leggere la loro descrizione (nessuna risposta in tempo, un errore, un indirizzo che non è il loro, o una ricerca fermata su questo computer): un router tra questi non verrebbe visto.</value>
+  </data>
 </root>
