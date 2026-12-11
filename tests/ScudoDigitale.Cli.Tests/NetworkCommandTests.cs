@@ -179,6 +179,50 @@ public sealed class NetworkCommandTests
         Assert.Contains("Attached networks: 10.0.0.0/16 (adapter Ethernet).", error, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("10.10.100.12/32")]
+    [InlineData("10.10.100.12/31")]
+    public async Task Scan_WhenAVpnGivesASingleAddress_ShouldStillProposeTheHomeNetwork(string vpn)
+    {
+        // FortiClient on 11/12/2026: a /32 on "Ethernet 5", the office networks only behind routes.
+        var check = new ActiveNetworkCheck();
+        var attached = new FakeNetworks((vpn, "Ethernet 5", "Fortinet Virtual Ethernet Adapter (NDIS 6.30)"), ("192.168.0.0/24", "Wi-Fi", string.Empty));
+
+        using var culture = new UiCulture("en-US");
+        var (exitCode, output, _) = await RunAsync(attached, [check], "y\n", "scan", "--network");
+
+        Assert.Equal(0, exitCode);
+        Assert.Equal(["Network:192.168.0.0/24"], check.Targets);
+        Assert.DoesNotContain("WARNING", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Scan_WhenTheOnlyNetworkHasFourAddresses_ShouldStillProposeIt()
+    {
+        // The other side of the threshold: a /30 has two hosts besides this computer's address.
+        var check = new ActiveNetworkCheck();
+
+        using var culture = new UiCulture("en-US");
+        var (exitCode, _, _) = await RunAsync(new FakeNetworks(("10.0.0.4/30", "Ethernet", string.Empty)), [check], "y\n", "scan", "--network");
+
+        Assert.Equal(0, exitCode);
+        Assert.Equal(["Network:10.0.0.4/30"], check.Targets);
+    }
+
+    [Fact]
+    public async Task Scan_WhenASingleAddressIsGivenExplicitly_ShouldAcceptItWithItsAdapter()
+    {
+        var check = new ActiveNetworkCheck();
+        var attached = new FakeNetworks(("10.10.100.12/32", "Ethernet 5", "Fortinet Virtual Ethernet Adapter (NDIS 6.30)"));
+
+        using var culture = new UiCulture("en-US");
+        var (exitCode, output, _) = await RunAsync(attached, [check], "y\n", "scan", "--network", "10.10.100.12");
+
+        Assert.Equal(0, exitCode);
+        Assert.Contains("WARNING: an adapter on this network looks like a VPN.", output, StringComparison.Ordinal);
+        Assert.Equal(["Network:10.10.100.12/32"], check.Targets);
+    }
+
     [Fact]
     public async Task Scan_WhenTheOnlySmallNetworkIsPublic_ShouldNotProposeIt()
     {

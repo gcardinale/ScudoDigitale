@@ -47,12 +47,12 @@ internal static class NetworkSelection
     {
         if (requested.Count == 0)
         {
-            var candidates = attached.Select(a => a.Range).Where(IsCheckable).Distinct().ToArray();
+            var candidates = attached.Select(a => a.Range).Where(IsProposable).Distinct().ToArray();
             return candidates.Length switch
             {
                 1 => ([ChoiceOf(candidates[0], attached)], null),
                 0 => ([], Format(Strings.NetworkNoneSuitable, Describe(attached), MaximumPrefix, MaximumAddresses)),
-                _ => ([], Format(Strings.NetworkChooseOne, Describe(attached.Where(a => IsCheckable(a.Range)).ToArray()))),
+                _ => ([], Format(Strings.NetworkChooseOne, Describe(attached.Where(a => IsProposable(a.Range)).ToArray()))),
             };
         }
 
@@ -103,8 +103,14 @@ internal static class NetworkSelection
     public static NetworkChoice ChoiceOf(Ipv4Range range, IReadOnlyList<LocalNetwork> attached) =>
         new(range, [.. attached.Where(a => a.Range.Contains(range) || range.Contains(a.Range))]);
 
-    /// <summary>Whether a whole attached network can be checked: private and at most <c>/22</c>.</summary>
-    private static bool IsCheckable(Ipv4Range range) => range.IsPrivate && range.PrefixLength >= LocalNetworkScopeGuard.MinimumPrefixLength;
+    /// <summary>
+    /// Whether a whole attached network is worth proposing: private, at most <c>/22</c>, and with more
+    /// than two addresses. A <c>/32</c> or <c>/31</c> is the computer itself or a point-to-point link,
+    /// such as the address FortiClient gives (seen on 11/12/2026): there is nothing else on it to
+    /// find. It can still be given explicitly with <c>--network</c>.
+    /// </summary>
+    private static bool IsProposable(Ipv4Range range) =>
+        range.IsPrivate && range.PrefixLength >= LocalNetworkScopeGuard.MinimumPrefixLength && range.PrefixLength <= 30;
 
     private static string Describe(IReadOnlyList<LocalNetwork> networks) =>
         networks.Count == 0
