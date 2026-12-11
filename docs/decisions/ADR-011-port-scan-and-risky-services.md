@@ -1,5 +1,5 @@
 # ADR-011 — Port scan of the local network and the services reported as risky
-> **Status:** proposed, to be confirmed by Gaetano Cardinale · **Date:** 2026-12-11
+> **Status:** accepted · **Decision maker:** Gaetano Cardinale · **Date:** 2026-12-11
 
 ## Context
 ADR-009 put in v0.2 "a TCP connect scan of about 100 common ports, run only on the devices found" and "Telnet, cleartext FTP, RDP, VNC and SMB reported as risky services". It left open which ports, how fast, and how serious each service is.
