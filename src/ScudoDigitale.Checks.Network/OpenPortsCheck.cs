@@ -48,6 +48,9 @@ internal sealed class OpenPortsCheck(NetworkInspector inspector) : ICheck
     public bool IsInventory => true;
 
     /// <inheritdoc />
+    public TimeSpan? Timeout => inspector.PortScanTimeout;
+
+    /// <inheritdoc />
     public async Task<CheckResult> RunAsync(CheckContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -57,16 +60,16 @@ internal sealed class OpenPortsCheck(NetworkInspector inspector) : ICheck
         }
 
         var scan = await inspector.ScanPortsAsync(range, cancellationToken).ConfigureAwait(false);
-        var findings = new List<Finding>();
-        if (PortFindings.Incomplete(scan, CheckId) is { } incomplete)
+        if (PortFindings.Failure(scan, inspector.Options) is { } failure)
         {
-            findings.Add(incomplete);
+            return new CheckResult.Failed(failure);
         }
 
+        var findings = PortFindings.Incomplete(scan, CheckId, inspector.Options).ToList();
         findings.AddRange(scan.Devices.Where(d => d.Open.Count > 0).Select(d =>
             new Finding(CheckId, CheckArea.Network, PortFindings.Format(Strings.OpenPortsDeviceTitle, d.Device.Address), Severity.Info, Confidence.Certain, d.Device.Address.ToString())
             {
-                Evidence = PortFindings.Format(Strings.OpenPortsDeviceEvidence, PortCatalog.Ports.Count, PortFindings.Describe(d.Open)),
+                Evidence = PortFindings.Format(Strings.OpenPortsDeviceEvidence, scan.PortsTried, PortFindings.Describe(d.Open)),
             }));
         return new CheckResult.Executed(findings);
     }
@@ -81,17 +84,51 @@ internal static class PortFindings
     public static string Describe(IEnumerable<int> ports) =>
         string.Join(", ", ports.Select(p => $"{p} ({PortCatalog.ServiceOf(p)})"));
 
-    /// <summary>The finding that says some attempts never reached the network, if any did not.</summary>
+    /// <summary>
+    /// Why the scan has nothing to report: the sweep found no device it can vouch for, or every
+    /// attempt to the ports was stopped on this computer.
+    /// </summary>
     /// <param name="scan">The scan.</param>
-    /// <param name="checkId">The check that reports it.</param>
-    /// <returns>The finding, or <see langword="null"/> when every attempt was sent.</returns>
-    public static Finding? Incomplete(PortScan scan, string checkId) =>
-        scan.Blocked == 0
-            ? null
-            : new Finding(checkId, CheckArea.Network, Strings.PortsIncompleteTitle, Severity.Info, Confidence.Certain, scan.Range.ToString())
-            {
-                Evidence = Format(Strings.PortsIncompleteEvidence, scan.Blocked, scan.Attempts),
-            };
+    /// <param name="options">The options of the run.</param>
+    /// <returns>The reason, or <see langword="null"/> when the scan stands.</returns>
+    public static string? Failure(PortScan scan, NetworkCheckOptions options)
+    {
+        if (DeviceDiscoveryCheck.Failure(scan.Sweep, options.DiscoveryPort) is { } sweepFailure)
+        {
+            return Format(Strings.PortsDevicesFailed, sweepFailure);
+        }
+
+        return scan.Attempts > 0 && scan.Blocked == scan.Attempts ? Format(Strings.PortsAllBlocked, scan.Attempts) : null;
+    }
+
+    /// <summary>
+    /// The findings that say the scan is incomplete: the list of devices is partial, some attempts
+    /// never reached the network, or the time ran out before every device was tried.
+    /// </summary>
+    /// <param name="scan">The scan.</param>
+    /// <param name="checkId">The check that reports them.</param>
+    /// <param name="options">The options of the run.</param>
+    /// <returns>The findings; none when the scan is complete.</returns>
+    public static IEnumerable<Finding> Incomplete(PortScan scan, string checkId, NetworkCheckOptions options)
+    {
+        if (scan.Sweep.TableError is not null || scan.Sweep.Blocked > 0)
+        {
+            yield return Note(Strings.PortsDevicesIncompleteEvidence);
+        }
+
+        if (scan.Blocked > 0)
+        {
+            yield return Note(Format(Strings.PortsIncompleteEvidence, scan.Blocked, scan.Attempts));
+        }
+
+        if (scan.NotTried > 0)
+        {
+            yield return Note(Format(Strings.PortsNotTriedEvidence, scan.NotTried, options.PortScanBudget.TotalMinutes));
+        }
+
+        Finding Note(string evidence) =>
+            new(checkId, CheckArea.Network, Strings.PortsIncompleteTitle, Severity.Info, Confidence.Certain, scan.Range.ToString()) { Evidence = evidence };
+    }
 
     /// <summary>Formats a localized text in the culture of the user.</summary>
     /// <param name="format">The text.</param>

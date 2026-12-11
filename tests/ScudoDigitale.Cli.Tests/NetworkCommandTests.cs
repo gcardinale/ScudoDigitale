@@ -30,11 +30,14 @@ public sealed class NetworkCommandTests
         var attached = new FakeNetworks(("192.168.1.0/24", "Wi-Fi", "Intel(R) Wi-Fi 6E AX211"), ("10.0.0.0/16", "Ethernet", "Realtek"));
 
         using var culture = new UiCulture("en-US");
+        SeenOptions.Clear();
         var (exitCode, output, error) = await RunAsync(attached, [check], "y\n", "scan", "--network");
 
         Assert.Equal(0, exitCode);
         Assert.Empty(error);
-        Assert.Contains("Network to check: 192.168.1.0/24. Adapters of this computer on it:\n  - \"Wi-Fi\" (Intel(R) Wi-Fi 6E AX211)\nCheck this network?", Normalize(output), StringComparison.Ordinal);
+        Assert.Contains("Network to check: 192.168.1.0/24. Adapters of this computer on it:\n  - \"Wi-Fi\" (Intel(R) Wi-Fi 6E AX211)\nOn every device found, 94 common ports will be tried with a TCP connection that is closed at once: no data is sent and no password is tried.\nCheck this network?", Normalize(output), StringComparison.Ordinal);
+        Assert.DoesNotContain("industrial", output, StringComparison.Ordinal);
+        Assert.False(Assert.Single(SeenOptions).IncludeIndustrialPorts);
         Assert.DoesNotContain("Realtek", output, StringComparison.Ordinal);
         Assert.Contains("Answer yes only if it is yours or you are authorized to check it. [y/N]", output, StringComparison.Ordinal);
         Assert.DoesNotContain("WARNING", output, StringComparison.Ordinal);
@@ -440,8 +443,33 @@ public sealed class NetworkCommandTests
         return (exitCode, text.Contains(Attribution.Banner, StringComparison.Ordinal) ? text : string.Empty, error.ToString());
     }
 
+    /// <summary>The options the network checks were built with; the tests of a class run one at a time.</summary>
+    private static readonly System.Collections.Concurrent.ConcurrentQueue<ScudoDigitale.Checks.Network.NetworkCheckOptions> SeenOptions = new();
+
+    [Theory]
+    [InlineData("y\n", "--industrial")]
+    [InlineData("", "--industrial", "--yes")]
+    public async Task Scan_WhenIndustrialPortsAreAsked_ShouldWarnEvenWithYesAndPassTheOption(string answer, params string[] extra)
+    {
+        var check = new ActiveNetworkCheck();
+        var attached = new FakeNetworks(("192.168.1.0/24", "Wi-Fi", "Intel(R) Wi-Fi 6E AX211"));
+        SeenOptions.Clear();
+
+        using var culture = new UiCulture("it-IT");
+        var (exitCode, output, _) = await RunAsync(attached, [check], answer, ["scan", "--network", .. extra]);
+
+        Assert.Equal(0, exitCode);
+        Assert.Contains("Su ogni dispositivo trovato verranno provate 99 porte comuni con una connessione TCP chiusa subito", output, StringComparison.Ordinal);
+        Assert.Contains("Attenzione: verranno provate anche le porte dei dispositivi industriali.", output, StringComparison.Ordinal);
+        Assert.True(Assert.Single(SeenOptions).IncludeIndustrialPorts);
+    }
+
     private static CliServices Services(FakeNetworks attached, Func<IReadOnlyList<ICheck>>? networkChecks, TextReader input) =>
-        new(_ => [], _ => [], _ => null, () => Now, () => "tester", input, attached, networkChecks);
+        new(_ => [], _ => [], _ => null, () => Now, () => "tester", input, attached, networkChecks is null ? null : options =>
+        {
+            SeenOptions.Enqueue(options);
+            return networkChecks();
+        });
 
     /// <summary>
     /// Attached networks. After <see cref="ChangeAfterReads"/> reads the computer has <see cref="Later"/>

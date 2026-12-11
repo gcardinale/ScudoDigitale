@@ -72,6 +72,8 @@ internal sealed class FakeCheck(
 
     public ScopeRequirement Scope => scope;
 
+    public TimeSpan? Timeout { get; init; }
+
     public int Calls => calls;
 
     public List<Target> SeenTargets { get; } = [];

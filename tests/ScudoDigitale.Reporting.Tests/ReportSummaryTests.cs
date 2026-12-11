@@ -113,6 +113,19 @@ public sealed class ReportSummaryTests
     }
 
     [Fact]
+    public void Of_WhenTheTargetsAreAddresses_ShouldSortThemByNumberLikeTheSections()
+    {
+        var document = ReportBuilder.Build(
+            Make.Scope(Make.Mail),
+            Profile.Individual(),
+            [Make.Executed(Make.Mail, "MAIL-AAA-001", Make.Finding("MAIL-AAA-001", Severity.High, target: "192.168.0.10"), Make.Finding("MAIL-AAA-001", Severity.High, target: "192.168.0.9"))],
+            "0.1.0",
+            Make.GeneratedAt);
+
+        Assert.Equal(["192.168.0.9", "192.168.0.10"], ReportSummary.Of(document).Actions.Select(a => a.Target));
+    }
+
+    [Fact]
     public void Of_WhenDocumentIsNull_ShouldThrow()
     {
         Assert.Throws<ArgumentNullException>(() => ReportSummary.Of(null!));

@@ -26,6 +26,7 @@ public sealed record NetworkCheckOptions
     private readonly int maxConcurrentConnections = 64;
     private readonly TimeSpan settleDelay = TimeSpan.FromSeconds(1);
     private readonly int maxConnectionsPerDevice = 8;
+    private readonly TimeSpan portScanBudget = TimeSpan.FromMinutes(10);
 
     /// <summary>
     /// The TCP port of the connection attempt sent to every address to find the devices. Default 80.
@@ -73,6 +74,25 @@ public sealed record NetworkCheckOptions
         init => maxConnectionsPerDevice = value is >= 1 and <= 64
             ? value
             : throw new ArgumentOutOfRangeException(nameof(MaxConnectionsPerDevice), value, "Must be from 1 to 64.");
+    }
+
+    /// <summary>
+    /// Whether the port check also tries the ports of industrial devices (Modbus, S7, OPC UA, DNP3,
+    /// EtherNet/IP). Default <see langword="false"/>: some old PLCs and panels stop on a mere connection.
+    /// </summary>
+    public bool IncludeIndustrialPorts { get; init; }
+
+    /// <summary>
+    /// How long the port check goes on starting devices. Default 10 minutes, at most one hour: the
+    /// devices not started by then are reported as not tried, and what was found is kept.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">The value is zero, negative or above one hour.</exception>
+    public TimeSpan PortScanBudget
+    {
+        get => portScanBudget;
+        init => portScanBudget = value > TimeSpan.Zero && value <= TimeSpan.FromHours(1)
+            ? value
+            : throw new ArgumentOutOfRangeException(nameof(PortScanBudget), value, "Must be positive and at most one hour.");
     }
 
     /// <summary>

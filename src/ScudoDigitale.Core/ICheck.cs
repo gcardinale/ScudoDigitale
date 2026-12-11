@@ -49,6 +49,13 @@ public interface ICheck
     bool IsInventory => false;
 
     /// <summary>
+    /// How long the check may take when it needs more than <see cref="CheckEngineOptions.CheckTimeout"/>
+    /// (a port scan of a large network). The engine uses the longer of the two, at most
+    /// <see cref="CheckEngineOptions.MaxCheckTimeout"/>. Default <see langword="null"/>: the engine's limit.
+    /// </summary>
+    TimeSpan? Timeout => null;
+
+    /// <summary>
     /// Runs the check against <see cref="CheckContext.Target"/>.
     /// </summary>
     /// <param name="context">Target, profile and scope declaration.</param>

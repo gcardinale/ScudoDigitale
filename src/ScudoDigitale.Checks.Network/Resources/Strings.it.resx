@@ -152,7 +152,7 @@
     <value>Controllo delle porte incompleto</value>
   </data>
   <data name="PortsIncompleteEvidence" xml:space="preserve">
-    <value>{0} dei {1} tentativi di connessione sono stati fermati su questo computer (firewall, antivirus o troppe connessioni aperte) e non hanno raggiunto la rete: alcune porte aperte potrebbero mancare.</value>
+    <value>Su {1} tentativi di connessione, {0} sono stati fermati su questo computer (firewall, antivirus o troppe connessioni aperte) e non hanno raggiunto la rete: alcune porte aperte potrebbero mancare.</value>
   </data>
   <data name="RiskyServicesTitle" xml:space="preserve">
     <value>Servizi a rischio</value>
@@ -164,7 +164,7 @@
     <value>Accetta connessioni su {0}.</value>
   </data>
   <data name="TelnetRisk" xml:space="preserve">
-    <value>Telnet trasmette in chiaro la password e tutto ciò che si digita: chiunque sia sulla rete può leggerli. Router, telecamere e altri dispositivi con Telnet aperto sono il primo bersaglio di botnet come Mirai, che provano le password di fabbrica.</value>
+    <value>Telnet trasmette in chiaro la password e tutto ciò che si digita: chi riesce a intercettare il traffico può leggerli. Router, telecamere e altri dispositivi con Telnet aperto sono il primo bersaglio di botnet come Mirai, che provano le password di fabbrica.</value>
   </data>
   <data name="TelnetFix" xml:space="preserve">
     <value>Disattiva Telnet nelle impostazioni del dispositivo e usa SSH o il pannello web in HTTPS. Se non si può disattivare, aggiorna il firmware o sostituisci il dispositivo, e non inoltrare mai la sua porta sul router.</value>
@@ -185,12 +185,45 @@
     <value>VNC dà lo schermo e la tastiera del dispositivo a chi accede. Molti server VNC accettano password di al massimo 8 caratteri, e alcuni non cifrano il traffico.</value>
   </data>
   <data name="VncFix" xml:space="preserve">
-    <value>Disattiva VNC se non è usato. Altrimenti imposta una password robusta, consentilo solo dai computer che ne hanno bisogno e preferisci uno strumento di accesso remoto con cifratura e accesso in due passaggi. Non inoltrare mai la sua porta sul router.</value>
+    <value>Disattiva VNC se non è usato. Altrimenti imposta una password robusta, consentilo solo dai computer che ne hanno bisogno e preferisci uno strumento di accesso remoto con cifratura e verifica in due passaggi. Non inoltrare mai la sua porta sul router.</value>
   </data>
   <data name="SmbRisk" xml:space="preserve">
     <value>La condivisione di file (SMB) è normale su un NAS o su un computer che condivide cartelle, ma ogni cartella aperta a tutta la rete è alla portata di un ransomware, che cifra tutti i file che raggiunge.</value>
   </data>
   <data name="SmbFix" xml:space="preserve">
-    <value>Tieni la condivisione solo sui dispositivi che ne hanno bisogno, proteggi ogni cartella con una password e dalla al minor numero di utenti possibile, disattiva SMB versione 1 e non inoltrare mai le porte 139 e 445 sul router.</value>
+    <value>Tieni la condivisione solo sui dispositivi che ne hanno bisogno, proteggi ogni cartella con una password e concedila al minor numero di utenti possibile, disattiva SMB versione 1 e non inoltrare mai le porte 139 e 445 sul router.</value>
+  </data>
+  <data name="PortsDevicesIncompleteEvidence" xml:space="preserve">
+    <value>L'elenco dei dispositivi è incompleto (vedi il controllo dei dispositivi): i dispositivi che mancano non sono stati provati.</value>
+  </data>
+  <data name="PortsNotTriedEvidence" xml:space="preserve">
+    <value>{0} dispositivi non sono stati provati: il controllo delle porte smette di avviarne di nuovi dopo {1:0.#} minuti, perché l'esecuzione finisca. Controllali con un intervallo più piccolo, per esempio un /24.</value>
+  </data>
+  <data name="PortsAllBlocked" xml:space="preserve">
+    <value>Tutti i {0} tentativi di connessione alle porte sono stati fermati su questo computer (firewall, antivirus o troppe connessioni aperte): nessuna porta ha potuto essere controllata.</value>
+  </data>
+  <data name="PortsDevicesFailed" xml:space="preserve">
+    <value>Non è stato possibile trovare i dispositivi, quindi nessuna porta è stata provata: {0}</value>
+  </data>
+  <data name="RiskyServicesIncomplete" xml:space="preserve">
+    <value>Non è stato trovato nessun servizio a rischio, ma non è stato possibile provare tutti i dispositivi e tutte le porte, quindi il controllo non può dire che non ce ne siano: {0}</value>
+  </data>
+  <data name="DockerRisk" xml:space="preserve">
+    <value>L'API di Docker senza TLS dà a chiunque la raggiunga il pieno controllo del computer: può avviare container che leggono e modificano ogni file del sistema.</value>
+  </data>
+  <data name="DockerFix" xml:space="preserve">
+    <value>Disattiva l'API TCP (di base è spenta) e gestisci Docker dal suo socket locale o via SSH; se deve essere raggiungibile in rete, proteggila con TLS e certificati client sulla porta 2376.</value>
+  </data>
+  <data name="AdbRisk" xml:space="preserve">
+    <value>Il debug Android in rete (ADB) permette a chiunque lo raggiunga di installare ed eseguire app sul dispositivo senza password. TV box e altri dispositivi Android lasciati con il debug attivo sono un bersaglio frequente delle botnet.</value>
+  </data>
+  <data name="AdbFix" xml:space="preserve">
+    <value>Disattiva il debug nelle opzioni sviluppatore del dispositivo. Se un TV box non lo permette, tienilo su una rete separata (per esempio il Wi-Fi ospiti) o sostituiscilo.</value>
+  </data>
+  <data name="DatabaseRisk" xml:space="preserve">
+    <value>{0} è un database che, in molte installazioni, risponde a chiunque senza password: chi lo raggiunge può leggere, modificare o cancellare i dati. Qui si è vista solo la porta aperta, non se chiede una password.</value>
+  </data>
+  <data name="DatabaseFix" xml:space="preserve">
+    <value>Se lo usano solo programmi dello stesso dispositivo, fallo rispondere solo lì (127.0.0.1). Altrimenti attiva la sua autenticazione e consentilo solo dai computer che ne hanno bisogno (firewall). Non inoltrare mai la sua porta sul router.</value>
   </data>
 </root>

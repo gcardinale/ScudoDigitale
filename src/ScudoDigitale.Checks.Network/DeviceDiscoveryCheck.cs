@@ -75,15 +75,9 @@ internal sealed class DeviceDiscoveryCheck : ICheck
 
         var sweep = await inspector.SweepAsync(range, cancellationToken).ConfigureAwait(false);
         var port = inspector.Options.DiscoveryPort;
-        var nobodyElse = sweep.Devices.All(d => d.IsThisComputer);
-        if (nobodyElse && sweep.Attempts > 0 && sweep.Blocked == sweep.Attempts)
+        if (Failure(sweep, port) is { } failure)
         {
-            return new CheckResult.Failed(Format(Strings.AllBlocked, sweep.Attempts));
-        }
-
-        if (nobodyElse && sweep.TableError is not null)
-        {
-            return new CheckResult.Failed(Format(Strings.NothingFoundTableNotRead, sweep.TableError, port));
+            return new CheckResult.Failed(failure);
         }
 
         var findings = new List<Finding>();
@@ -120,6 +114,21 @@ internal sealed class DeviceDiscoveryCheck : ICheck
 
         findings.AddRange(sweep.Devices.Select(d => Describe(d, port)));
         return new CheckResult.Executed(findings);
+    }
+
+    /// <summary>Why a sweep found nothing it can vouch for, or <see langword="null"/> when its result stands.</summary>
+    /// <param name="sweep">The sweep.</param>
+    /// <param name="port">The port of its attempts.</param>
+    /// <returns>The reason, localized.</returns>
+    internal static string? Failure(NetworkSweep sweep, int port)
+    {
+        var nobodyElse = sweep.Devices.All(d => d.IsThisComputer);
+        if (nobodyElse && sweep.Attempts > 0 && sweep.Blocked == sweep.Attempts)
+        {
+            return Format(Strings.AllBlocked, sweep.Attempts);
+        }
+
+        return nobodyElse && sweep.TableError is not null ? Format(Strings.NothingFoundTableNotRead, sweep.TableError, port) : null;
     }
 
     private static Finding Partial(Ipv4Range range, string evidence) =>

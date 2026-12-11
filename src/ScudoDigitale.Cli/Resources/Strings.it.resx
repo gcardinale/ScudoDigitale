@@ -311,4 +311,13 @@ Rispondi a ogni domanda e premi Invio.</value>
   <data name="DbUpdateFailed" xml:space="preserve">
     <value>Aggiornamento non riuscito: {0}</value>
   </data>
+  <data name="IndustrialOptionDescription" xml:space="preserve">
+    <value>Con --network, prova anche le porte dei dispositivi industriali (Modbus, Siemens S7, OPC UA, DNP3, EtherNet/IP). Alcuni PLC e pannelli datati possono bloccarsi anche solo per una connessione: usalo solo dove il responsabile dell'impianto è d'accordo.</value>
+  </data>
+  <data name="NetworkPortsNote" xml:space="preserve">
+    <value>Su ogni dispositivo trovato verranno provate {0} porte comuni con una connessione TCP chiusa subito: non si inviano dati e non si prova nessuna password.</value>
+  </data>
+  <data name="NetworkIndustrialWarning" xml:space="preserve">
+    <value>Attenzione: verranno provate anche le porte dei dispositivi industriali. Alcuni PLC e pannelli datati possono bloccarsi anche solo per una connessione: prosegui solo se l'impianto non è in produzione o se il responsabile è d'accordo.</value>
+  </data>
 </root>

@@ -164,7 +164,7 @@
     <value>It accepts connections on {0}.</value>
   </data>
   <data name="TelnetRisk" xml:space="preserve">
-    <value>Telnet sends the password and everything typed in clear text: anyone on the network can read them. Routers, cameras and other devices with Telnet open are the first target of botnets such as Mirai, which try factory passwords.</value>
+    <value>Telnet sends the password and everything typed in clear text: anyone who can intercept the traffic can read them. Routers, cameras and other devices with Telnet open are the first target of botnets such as Mirai, which try factory passwords.</value>
   </data>
   <data name="TelnetFix" xml:space="preserve">
     <value>Turn Telnet off in the settings of the device and use SSH or the web panel over HTTPS. If it cannot be turned off, update the firmware or replace the device, and never forward its port on the router.</value>
@@ -185,12 +185,45 @@
     <value>VNC gives the screen and keyboard of the device to whoever logs in. Many VNC servers accept passwords of at most 8 characters, and some do not encrypt the traffic.</value>
   </data>
   <data name="VncFix" xml:space="preserve">
-    <value>Turn VNC off if it is not used. Otherwise set a strong password, allow it only from the computers that need it, and prefer a remote-access tool with encryption and two-step login. Never forward its port on the router.</value>
+    <value>Turn VNC off if it is not used. Otherwise set a strong password, allow it only from the computers that need it, and prefer a remote-access tool with encryption and two-step verification. Never forward its port on the router.</value>
   </data>
   <data name="SmbRisk" xml:space="preserve">
     <value>File sharing (SMB) is normal on a NAS or on a computer that shares folders, but every share open to the whole network is within reach of ransomware, which encrypts every file it can reach.</value>
   </data>
   <data name="SmbFix" xml:space="preserve">
     <value>Keep sharing only on the devices that need it, protect every share with a password and give it to the fewest users possible, turn SMB version 1 off, and never forward ports 139 and 445 on the router.</value>
+  </data>
+  <data name="PortsDevicesIncompleteEvidence" xml:space="preserve">
+    <value>The list of devices is incomplete (see the check of the devices): the devices it misses were not tried.</value>
+  </data>
+  <data name="PortsNotTriedEvidence" xml:space="preserve">
+    <value>{0} devices were not tried: the port check stops starting devices after {1:0.#} minutes, so that the run ends. Check them with a smaller range, such as a /24.</value>
+  </data>
+  <data name="PortsAllBlocked" xml:space="preserve">
+    <value>All the {0} connection attempts to the ports were stopped on this computer (firewall, antivirus or too many open connections): no port could be checked.</value>
+  </data>
+  <data name="PortsDevicesFailed" xml:space="preserve">
+    <value>The devices could not be found, so no port was tried: {0}</value>
+  </data>
+  <data name="RiskyServicesIncomplete" xml:space="preserve">
+    <value>No risky service was found, but not every device and port could be tried, so the check cannot say there is none: {0}</value>
+  </data>
+  <data name="DockerRisk" xml:space="preserve">
+    <value>The Docker API without TLS gives anyone who reaches it full control of the computer: they can start containers that read and change every file of the system.</value>
+  </data>
+  <data name="DockerFix" xml:space="preserve">
+    <value>Turn the TCP API off (it is off by default) and manage Docker through its local socket or over SSH; if it must be reached over the network, protect it with TLS and client certificates on port 2376.</value>
+  </data>
+  <data name="AdbRisk" xml:space="preserve">
+    <value>Android debugging over the network (ADB) lets anyone who reaches it install and run apps on the device without a password. TV boxes and other Android devices left with it on are a common target of botnets.</value>
+  </data>
+  <data name="AdbFix" xml:space="preserve">
+    <value>Turn off debugging in the developer options of the device. If a TV box does not let you, keep it on a separate network (the guest Wi-Fi, for example) or replace it.</value>
+  </data>
+  <data name="DatabaseRisk" xml:space="preserve">
+    <value>{0} is a database that, on many installations, answers anyone without a password: whoever reaches it can read, change or delete the data. Only the open port was seen here, not whether it asks for a password.</value>
+  </data>
+  <data name="DatabaseFix" xml:space="preserve">
+    <value>If it is used only by programs on the same device, make it listen only there (127.0.0.1). Otherwise turn its authentication on and allow it only from the computers that need it (firewall). Never forward its port on the router.</value>
   </data>
 </root>

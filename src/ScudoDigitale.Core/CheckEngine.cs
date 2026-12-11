@@ -88,7 +88,7 @@ public sealed class CheckEngine
         return await Task.WhenAll(tasks).ConfigureAwait(false);
     }
 
-    private static CheckDescriptor[] Describe(ICheck[] checks, string parameterName)
+    private CheckDescriptor[] Describe(ICheck[] checks, string parameterName)
     {
         var ids = new HashSet<string>(StringComparer.Ordinal);
         var descriptors = new CheckDescriptor[checks.Length];
@@ -98,7 +98,7 @@ public sealed class CheckEngine
             CheckDescriptor descriptor;
             try
             {
-                descriptor = new CheckDescriptor(check, check.Id, check.Title, check.Area, check.AppliesTo, check.Scope, check.IsInventory);
+                descriptor = new CheckDescriptor(check, check.Id, check.Title, check.Area, check.AppliesTo, check.Scope, check.IsInventory, Limit(check.Timeout));
             }
             catch (Exception ex)
             {
@@ -153,7 +153,7 @@ public sealed class CheckEngine
             }
             else
             {
-                _ = ReleaseWhenFinishedAsync(stillRunning, gate, options.CheckTimeout);
+                _ = ReleaseWhenFinishedAsync(stillRunning, gate, check.Timeout);
             }
         }
     }
@@ -182,11 +182,11 @@ public sealed class CheckEngine
     private async Task<Outcome> RunOneAsync(CheckDescriptor check, CheckContext context, CancellationToken cancellationToken)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(options.CheckTimeout);
+        timeout.CancelAfter(check.Timeout);
 
         if (check.Scope != ScopeRequirement.Passive)
         {
-            var denial = await VerifyScopeAsync(context.Target, timeout, cancellationToken).ConfigureAwait(false);
+            var denial = await VerifyScopeAsync(context.Target, timeout, check.Timeout, cancellationToken).ConfigureAwait(false);
             if (denial is not null)
             {
                 return denial;
@@ -208,7 +208,7 @@ public sealed class CheckEngine
         }
         catch (OperationCanceledException) when (timeout.IsCancellationRequested)
         {
-            var timedOut = new CheckResult.Failed(Format(Strings.CheckTimedOut, options.CheckTimeout.TotalSeconds));
+            var timedOut = new CheckResult.Failed(Format(Strings.CheckTimedOut, check.Timeout.TotalSeconds));
             return new Outcome(timedOut, running is { IsCompleted: false } ? running : null);
         }
         catch (Exception ex)
@@ -225,6 +225,7 @@ public sealed class CheckEngine
     private async Task<Outcome?> VerifyScopeAsync(
         Target target,
         CancellationTokenSource timeout,
+        TimeSpan limit,
         CancellationToken cancellationToken)
     {
         Task<bool>? verifying = null;
@@ -240,7 +241,7 @@ public sealed class CheckEngine
         }
         catch (OperationCanceledException) when (timeout.IsCancellationRequested)
         {
-            var skipped = new CheckResult.Skipped(Format(Strings.ScopeVerificationTimedOut, options.CheckTimeout.TotalSeconds));
+            var skipped = new CheckResult.Skipped(Format(Strings.ScopeVerificationTimedOut, limit.TotalSeconds));
             return new Outcome(skipped, verifying is { IsCompleted: false } ? verifying : null);
         }
         catch (Exception ex)
@@ -253,7 +254,13 @@ public sealed class CheckEngine
         string.Format(CultureInfo.CurrentCulture, format, argument);
 
     /// <summary>A check definition read once, so a throwing property cannot fail the run later.</summary>
-    private sealed record CheckDescriptor(ICheck Check, string Id, string Title, CheckArea Area, TargetKind AppliesTo, ScopeRequirement Scope, bool IsInventory);
+    /// <summary>The time a check gets: the engine's limit, or the longer one the check asks for, at most the maximum.</summary>
+    private TimeSpan Limit(TimeSpan? asked) =>
+        asked is { } own && own > options.CheckTimeout
+            ? (own < CheckEngineOptions.MaxCheckTimeout ? own : CheckEngineOptions.MaxCheckTimeout)
+            : options.CheckTimeout;
+
+    private sealed record CheckDescriptor(ICheck Check, string Id, string Title, CheckArea Area, TargetKind AppliesTo, ScopeRequirement Scope, bool IsInventory, TimeSpan Timeout);
 
     /// <summary>The result to report, and the abandoned work that is still running, if any.</summary>
     private sealed record Outcome(CheckResult Result, Task? StillRunning = null);

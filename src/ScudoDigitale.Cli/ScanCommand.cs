@@ -66,8 +66,9 @@ internal static class ScanCommand
         var answers = new Option<string>("--answers") { Description = Strings.AnswersOptionDescription, HelpName = "file" };
         var network = new Option<string[]>("--network") { Description = Format(Strings.NetworkOptionDescription, NetworkSelection.MaximumPrefix, NetworkSelection.MaximumAddresses), HelpName = "range", Arity = ArgumentArity.ZeroOrMore };
         var yes = new Option<bool>("--yes") { Description = Strings.YesOptionDescription };
+        var industrial = new Option<bool>("--industrial") { Description = Strings.IndustrialOptionDescription };
 
-        var command = new Command("scan", Strings.ScanDescription) { mail, web, network, yes, selectors, systemDns, operatorName, role, report, profile, company, gdpr, nis2, answers };
+        var command = new Command("scan", Strings.ScanDescription) { mail, web, network, yes, industrial, selectors, systemDns, operatorName, role, report, profile, company, gdpr, nis2, answers };
         command.SetAction((parseResult, cancellationToken) => RunAsync(
             new ScanRequest(
                 parseResult.GetValue(mail) ?? [],
@@ -84,7 +85,8 @@ internal static class ScanCommand
                 parseResult.GetValue(answers),
                 // Given without a value means "the network of the active adapter"; not given means no network.
                 parseResult.GetResult(network) is null ? null : parseResult.GetValue(network) ?? [],
-                parseResult.GetValue(yes)),
+                parseResult.GetValue(yes),
+                parseResult.GetValue(industrial)),
             services,
             parseResult.InvocationConfiguration.Output,
             parseResult.InvocationConfiguration.Error,
@@ -208,7 +210,7 @@ internal static class ScanCommand
         [
             .. domains.Length > 0 ? services.CreateEmailChecks(options) : [],
             .. hosts.Count > 0 ? services.CreateWebChecks(new WebCheckOptions { DnsSource = dns }) : [],
-            .. networks.Count > 0 && services.CreateNetworkChecks is { } createNetworkChecks ? createNetworkChecks() : [],
+            .. networks.Count > 0 && services.CreateNetworkChecks is { } createNetworkChecks ? createNetworkChecks(NetworkOptions(request)) : [],
         ];
 
         var report = new ScanReport(output);
@@ -232,7 +234,7 @@ internal static class ScanCommand
         if (networks.Count > 0)
         {
             var input = services.Input ?? Console.In;
-            if (!ConfirmNetworks(networks, request.AssumeYes, input, output))
+            if (!ConfirmNetworks(networks, request, input, output))
             {
                 await error.WriteLineAsync(Strings.NetworkNotConfirmed).ConfigureAwait(false);
                 return NetworkNotConfirmed;
@@ -328,7 +330,10 @@ internal static class ScanCommand
     }
 
     /// <summary>Prints each network with all its adapters and asks for one confirmation, unless <c>--yes</c> was given.</summary>
-    private static bool ConfirmNetworks(IReadOnlyList<NetworkChoice> networks, bool assumeYes, TextReader input, TextWriter output)
+    /// <summary>The options of the network checks the request asks for.</summary>
+    private static NetworkCheckOptions NetworkOptions(ScanRequest request) => new() { IncludeIndustrialPorts = request.Industrial };
+
+    private static bool ConfirmNetworks(IReadOnlyList<NetworkChoice> networks, ScanRequest request, TextReader input, TextWriter output)
     {
         foreach (var network in networks)
         {
@@ -345,7 +350,13 @@ internal static class ScanCommand
             }
         }
 
-        if (assumeYes)
+        output.WriteLine(Format(Strings.NetworkPortsNote, PortCatalog.For(request.Industrial).Count));
+        if (request.Industrial)
+        {
+            output.WriteLine(Strings.NetworkIndustrialWarning);
+        }
+
+        if (request.AssumeYes)
         {
             return true;
         }
@@ -422,6 +433,7 @@ internal static class ScanCommand
 /// given without a value (the only attached network that fits is proposed).
 /// </param>
 /// <param name="AssumeYes">Whether <c>--yes</c> was given: the network is not confirmed in the terminal.</param>
+/// <param name="Industrial">Whether <c>--industrial</c> was given: the port check also tries the ports of industrial devices.</param>
 internal sealed record ScanRequest(
     IReadOnlyList<string> Domains,
     IReadOnlyList<string> Websites,
@@ -436,4 +448,5 @@ internal sealed record ScanRequest(
     bool Nis2 = false,
     string? AnswersFile = null,
     IReadOnlyList<string>? Networks = null,
-    bool AssumeYes = false);
+    bool AssumeYes = false,
+    bool Industrial = false);

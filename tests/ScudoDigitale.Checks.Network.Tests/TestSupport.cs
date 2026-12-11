@@ -60,6 +60,11 @@ internal sealed class FakeProber : ITcpProber
 
     private int started;
 
+    private readonly Dictionary<IPAddress, int> perAddress = [];
+
+    /// <summary>The most attempts open at once on one address.</summary>
+    public int MaxRunningOnOneAddress { get; private set; }
+
     /// <summary>The most attempts open at once among those started after the first <paramref name="skip"/>.</summary>
     public int MaxRunningAfter(int skip) => starts.Where(s => s.Index > skip).Max(s => s.Running);
 
@@ -87,6 +92,12 @@ internal sealed class FakeProber : ITcpProber
         Attempts.Enqueue((address, port, timeout));
         var now = Interlocked.Increment(ref running);
         starts.Enqueue((Interlocked.Increment(ref started), now));
+        int onAddress;
+        lock (perAddress)
+        {
+            onAddress = perAddress[address] = perAddress.GetValueOrDefault(address) + 1;
+            MaxRunningOnOneAddress = Math.Max(MaxRunningOnOneAddress, onAddress);
+        }
         lock (Answers)
         {
             MaxRunning = Math.Max(MaxRunning, now);
@@ -100,6 +111,10 @@ internal sealed class FakeProber : ITcpProber
         finally
         {
             Interlocked.Decrement(ref running);
+            lock (perAddress)
+            {
+                perAddress[address]--;
+            }
         }
 
         return PortAnswers.TryGetValue((address, port), out var byPort) ? byPort : Answers.GetValueOrDefault(address, Default);

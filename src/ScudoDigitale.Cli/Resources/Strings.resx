@@ -311,4 +311,13 @@ Answer each question and press Enter.</value>
   <data name="DbUpdateFailed" xml:space="preserve">
     <value>Update failed: {0}</value>
   </data>
+  <data name="IndustrialOptionDescription" xml:space="preserve">
+    <value>With --network, also try the ports of industrial devices (Modbus, Siemens S7, OPC UA, DNP3, EtherNet/IP). Some old PLCs and panels can stop on a mere connection: use it only where the owner of the plant agrees.</value>
+  </data>
+  <data name="NetworkPortsNote" xml:space="preserve">
+    <value>On every device found, {0} common ports will be tried with a TCP connection that is closed at once: no data is sent and no password is tried.</value>
+  </data>
+  <data name="NetworkIndustrialWarning" xml:space="preserve">
+    <value>Warning: the ports of industrial devices will be tried too. Some old PLCs and panels can stop on a mere connection: go on only if the plant is not in production or its owner agrees.</value>
+  </data>
 </root>

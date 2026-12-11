@@ -94,6 +94,12 @@ public static class FindingPrioritizer
     /// before every other target, which is ordered as text. Putting them first keeps the order
     /// consistent when addresses and names are mixed.
     /// </summary>
+    /// <summary>
+    /// The order of targets in the report: IPv4 addresses and ranges by number (a range before its
+    /// addresses), then the other targets in ordinal order.
+    /// </summary>
+    public static IComparer<string> TargetOrder => TargetComparer.Instance;
+
     private sealed class TargetComparer : IComparer<string>
     {
         public static readonly TargetComparer Instance = new();

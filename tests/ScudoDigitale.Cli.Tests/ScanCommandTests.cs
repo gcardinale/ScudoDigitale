@@ -382,7 +382,7 @@ public sealed class ScanCommandTests
         // Null means the real adapters, read only when --network is given. Building the network
         // checks sends nothing: only running them on a confirmed network does.
         Assert.Null(services.LocalNetworks);
-        Assert.Equal(["NET-DISC-001", "NET-PORT-001", "NET-SVC-001"], services.CreateNetworkChecks!().Select(c => c.Id));
+        Assert.Equal(["NET-DISC-001", "NET-PORT-001", "NET-SVC-001"], services.CreateNetworkChecks!(new ScudoDigitale.Checks.Network.NetworkCheckOptions()).Select(c => c.Id));
     }
 
     [Theory]

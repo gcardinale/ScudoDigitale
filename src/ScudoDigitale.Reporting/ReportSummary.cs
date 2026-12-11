@@ -98,7 +98,7 @@ public sealed record ReportSummary
             .ThenByDescending(f => f.Epss ?? -1.0)
             .ThenByDescending(f => f.Confidence)
             .ThenBy(f => f.Id, StringComparer.Ordinal)
-            .ThenBy(f => f.Target, StringComparer.Ordinal)
+            .ThenBy(f => f.Target, FindingPrioritizer.TargetOrder)
             .Take(MaxActions)
             .ToArray();
 

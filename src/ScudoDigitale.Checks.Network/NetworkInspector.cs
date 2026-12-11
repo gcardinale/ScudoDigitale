@@ -44,7 +44,10 @@ public sealed record DevicePorts(Device Device, IReadOnlyList<int> Open);
 /// <param name="Devices">Every device tried (this computer excluded), ordered by address.</param>
 /// <param name="Attempts">How many connection attempts were made.</param>
 /// <param name="Blocked">How many of them were stopped on this computer and never reached the network.</param>
-public sealed record PortScan(Ipv4Range Range, IReadOnlyList<DevicePorts> Devices, int Attempts, int Blocked);
+/// <param name="Sweep">The sweep that found the devices: when it failed or is partial, so is the scan.</param>
+/// <param name="PortsTried">How many ports were tried on each device.</param>
+/// <param name="NotTried">How many devices were not tried because the time of the scan ran out.</param>
+public sealed record PortScan(Ipv4Range Range, IReadOnlyList<DevicePorts> Devices, int Attempts, int Blocked, NetworkSweep Sweep, int PortsTried, int NotTried = 0);
 
 /// <summary>
 /// Sweeps each network once per run and shares the result among the network checks. The sweep
@@ -66,6 +69,9 @@ internal sealed class NetworkInspector
     private readonly ITcpProber prober;
     private readonly Func<IReadOnlyCollection<IPAddress>> ownAddresses;
 
+    /// <summary>The connection attempts open at once in the whole run, over every network.</summary>
+    private readonly SemaphoreSlim open;
+
     /// <summary>Creates the inspector.</summary>
     /// <param name="neighbors">Reads the ARP table.</param>
     /// <param name="prober">Sends the connection attempts.</param>
@@ -77,10 +83,19 @@ internal sealed class NetworkInspector
         this.prober = prober;
         this.ownAddresses = ownAddresses;
         Options = options;
+        open = new SemaphoreSlim(options.MaxConcurrentConnections);
     }
 
     /// <summary>Port, timeouts and concurrency.</summary>
     public NetworkCheckOptions Options { get; }
+
+    /// <summary>
+    /// How long a check waiting for the port scan may take: the sweep, the time the scan goes on
+    /// starting devices, and the devices still running then.
+    /// </summary>
+    public TimeSpan PortScanTimeout =>
+        TimeSpan.FromMinutes(2) + Options.PortScanBudget
+        + Options.ConnectTimeout * Math.Ceiling(PortCatalog.For(Options.IncludeIndustrialPorts).Count / (double)Math.Min(Options.MaxConnectionsPerDevice, Options.MaxConcurrentConnections));
 
     /// <summary>
     /// The sweep of a network, done once per run. When the last caller waiting for a sweep that
@@ -148,17 +163,26 @@ internal sealed class NetworkInspector
 
         // The sweep keeps to the range; checked again because these attempts go to many ports.
         var devices = sweep.Devices.Where(d => !d.IsThisComputer && range.Contains(d.Address)).ToArray();
+        var ports = PortCatalog.For(Options.IncludeIndustrialPorts);
         var perDevice = Math.Min(Options.MaxConnectionsPerDevice, Options.MaxConcurrentConnections);
-        var open = new IReadOnlyList<int>[devices.Length];
-        var blocked = 0;
+        var found = new IReadOnlyList<int>?[devices.Length];
+        var (blocked, notTried) = (0, 0);
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
         var byDevice = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Options.MaxConcurrentConnections / perDevice), CancellationToken = stop };
         await Parallel.ForEachAsync(Enumerable.Range(0, devices.Length), byDevice, async (i, token) =>
         {
+            // Past the budget no device is started, so that a large network ends with what was found.
+            if (System.Diagnostics.Stopwatch.GetElapsedTime(started) > Options.PortScanBudget)
+            {
+                Interlocked.Increment(ref notTried);
+                return;
+            }
+
             var accepted = new ConcurrentBag<int>();
             var byPort = new ParallelOptions { MaxDegreeOfParallelism = perDevice, CancellationToken = token };
-            await Parallel.ForEachAsync(PortCatalog.Ports, byPort, async (port, attempt) =>
+            await Parallel.ForEachAsync(ports, byPort, async (port, attempt) =>
             {
-                switch (await prober.ProbeAsync(devices[i].Address, port.Number, Options.ConnectTimeout, attempt).ConfigureAwait(false))
+                switch (await ProbeAsync(devices[i].Address, port.Number, attempt).ConfigureAwait(false))
                 {
                     case TcpProbeResult.Open:
                         accepted.Add(port.Number);
@@ -168,10 +192,25 @@ internal sealed class NetworkInspector
                         break;
                 }
             }).ConfigureAwait(false);
-            open[i] = [.. accepted.Order()];
+            found[i] = [.. accepted.Order()];
         }).ConfigureAwait(false);
 
-        return new PortScan(range, [.. devices.Select((d, i) => new DevicePorts(d, open[i]))], devices.Length * PortCatalog.Ports.Count, blocked);
+        var tried = devices.Select((d, i) => (d, found[i])).Where(x => x.Item2 is not null).Select(x => new DevicePorts(x.d, x.Item2!)).ToArray();
+        return new PortScan(range, tried, tried.Length * ports.Count, blocked, sweep, ports.Count, notTried);
+    }
+
+    /// <summary>One attempt, within the limit of attempts open at once in the whole run.</summary>
+    private async Task<TcpProbeResult> ProbeAsync(IPAddress address, int port, CancellationToken cancellationToken)
+    {
+        await open.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            return await prober.ProbeAsync(address, port, Options.ConnectTimeout, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            open.Release();
+        }
     }
 
     private async Task<NetworkSweep> RunSweepAsync(Ipv4Range range, CancellationToken stop)
@@ -187,7 +226,7 @@ internal sealed class NetworkInspector
         {
             var results = new TcpProbeResult[chunk.Length];
             await Parallel.ForEachAsync(Enumerable.Range(0, chunk.Length), parallel, async (i, token) =>
-                results[i] = await prober.ProbeAsync(chunk[i], Options.DiscoveryPort, Options.ConnectTimeout, token).ConfigureAwait(false)).ConfigureAwait(false);
+                results[i] = await ProbeAsync(chunk[i], Options.DiscoveryPort, token).ConfigureAwait(false)).ConfigureAwait(false);
             attempts += chunk.Length;
             blocked += results.Count(r => r == TcpProbeResult.Blocked);
             answered.UnionWith(chunk.Where((_, i) => results[i] is TcpProbeResult.Open or TcpProbeResult.Closed));
