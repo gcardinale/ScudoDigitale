@@ -37,7 +37,7 @@ The **beta 0.1** (email, website, GDPR/NIS2 questionnaires and reports) is in [R
 To prepare a release: set `<Version>` in `Directory.Build.props`, write `docs/releases/v<Version>.md`, push the tag `v<Version>`; the [Release workflow](.github/workflows/release.yml) tests, builds the four executables and creates a **draft** pre-release to be published by hand.
 
 ## Project status
-Beta 0.1 out since 1 December 2026; v0.2 (local network) in development, v1.0 by 15 December 2026. See the [roadmap](docs/03-roadmap.md), the [functional specification](docs/00-functional-spec.md) and the weekly [build journal](docs/journal/README.md).
+Beta 0.1 out since 1 December 2026; beta 0.2 (local network) completed on 11 December 2026; v1.0 by 15 December 2026. See the [roadmap](docs/03-roadmap.md), the [functional specification](docs/00-functional-spec.md) and the weekly [build journal](docs/journal/README.md).
 
 | Area | Status |
 |---|---|
@@ -45,7 +45,7 @@ Beta 0.1 out since 1 December 2026; v0.2 (local network) in development, v1.0 by
 | 🔒 Websites (HTTPS, certificate, security headers, cookies, security.txt) | ✅ working — 15 passive checks, `scudo scan --web` |
 | 🔒 Websites: TLS versions and ciphers, CMS, cookies before consent | 🗓️ after the beta |
 | 📋 GDPR/NIS2 questionnaires, HTML/PDF/JSON report | ✅ working — `--gdpr`, `--nis2`, `--report` |
-| 🌐 Local network: which networks may be probed ([ADR-009](docs/decisions/ADR-009-local-network-scope-and-v0.2-content.md)) | 🚧 in development (v0.2) — `scudo scan --network` chooses and confirms the network and lists its devices with their maker (`scudo db update` downloads the IEEE list, [ADR-010](docs/decisions/ADR-010-device-makers-downloaded-on-request.md)), their name and model, their open ports with the version of the services, the risky services (Telnet, FTP, RDP, VNC, SMB, Docker, ADB, databases — [ADR-011](docs/decisions/ADR-011-port-scan-and-risky-services.md)) and the ports the router forwards by UPnP ([ADR-012](docs/decisions/ADR-012-device-names-service-greetings-and-upnp.md)); tested on Windows only |
+| 🌐 Local network: which networks may be probed ([ADR-009](docs/decisions/ADR-009-local-network-scope-and-v0.2-content.md)) | ✅ beta 0.2 — `scudo scan --network` chooses and confirms the network and lists its devices with their maker (`scudo db update` downloads the IEEE list, [ADR-010](docs/decisions/ADR-010-device-makers-downloaded-on-request.md)), their name and model, their open ports with the version of the services, the risky services (Telnet, FTP, RDP, VNC, SMB, Docker, ADB, databases — [ADR-011](docs/decisions/ADR-011-port-scan-and-risky-services.md)) and the ports the router forwards by UPnP ([ADR-012](docs/decisions/ADR-012-device-names-service-greetings-and-upnp.md)); tested on Windows only |
 | 🧩 CVE database (NVD, CISA KEV, EPSS) | 🗓️ v1.0 |
 | 📶 Wi-Fi, 🔵 Bluetooth | 🗓️ v1.1 |
 
