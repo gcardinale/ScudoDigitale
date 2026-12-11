@@ -15,6 +15,7 @@
 using System.CommandLine;
 using System.Globalization;
 using ScudoDigitale.Checks.Email;
+using ScudoDigitale.Checks.Network;
 using ScudoDigitale.Checks.Web;
 using ScudoDigitale.Cli.Resources;
 using ScudoDigitale.Compliance;
@@ -25,9 +26,10 @@ using ScudoDigitale.Reporting;
 namespace ScudoDigitale.Cli;
 
 /// <summary>
-/// <c>scudo scan</c>: runs the checks on the declared targets and prints the results. In v0.1 the
-/// targets are domains for the email checks (<c>--mail</c>) and websites for the passive website
-/// checks (<c>--web</c>); the two can be given together, also for the same domain. With
+/// <c>scudo scan</c>: runs the checks on the declared targets and prints the results. The targets
+/// are domains for the email checks (<c>--mail</c>), websites for the passive website checks
+/// (<c>--web</c>) and the local network of this computer (<c>--network</c>, active checks, ADR-009);
+/// they can be given together, also for the same domain. With
 /// <c>--report</c> the results are also written as HTML, PDF and JSON. With <c>--gdpr</c> and
 /// <c>--nis2</c> the questionnaires are answered too (ADR-008), in the terminal or from <c>--answers</c>.
 /// </summary>
@@ -38,6 +40,12 @@ internal static class ScanCommand
 
     /// <summary>Exit code when the checks ran but the report files could not be written.</summary>
     public const int ReportNotWritten = 3;
+
+    /// <summary>Exit code when the operator did not confirm the network to check.</summary>
+    public const int NetworkNotConfirmed = 4;
+
+    /// <summary>Answers that confirm the network, in English and Italian, case ignored.</summary>
+    private static readonly string[] YesAnswers = ["y", "yes", "s", "si", "sì"];
 
     /// <summary>Builds the command.</summary>
     /// <param name="services">Checks, clock and user name.</param>
@@ -56,8 +64,10 @@ internal static class ScanCommand
         var gdpr = new Option<bool>("--gdpr") { Description = Strings.GdprOptionDescription };
         var nis2 = new Option<bool>("--nis2") { Description = Strings.Nis2OptionDescription };
         var answers = new Option<string>("--answers") { Description = Strings.AnswersOptionDescription, HelpName = "file" };
+        var network = new Option<string[]>("--network") { Description = Strings.NetworkOptionDescription, HelpName = "range", Arity = ArgumentArity.ZeroOrMore };
+        var yes = new Option<bool>("--yes") { Description = Strings.YesOptionDescription };
 
-        var command = new Command("scan", Strings.ScanDescription) { mail, web, selectors, systemDns, operatorName, role, report, profile, company, gdpr, nis2, answers };
+        var command = new Command("scan", Strings.ScanDescription) { mail, web, network, yes, selectors, systemDns, operatorName, role, report, profile, company, gdpr, nis2, answers };
         command.SetAction((parseResult, cancellationToken) => RunAsync(
             new ScanRequest(
                 parseResult.GetValue(mail) ?? [],
@@ -71,7 +81,10 @@ internal static class ScanCommand
                 parseResult.GetValue(company),
                 parseResult.GetValue(gdpr),
                 parseResult.GetValue(nis2),
-                parseResult.GetValue(answers)),
+                parseResult.GetValue(answers),
+                // Given without a value means "the network of the active adapter"; not given means no network.
+                parseResult.GetResult(network) is null ? null : parseResult.GetValue(network) ?? [],
+                parseResult.GetValue(yes)),
             services,
             parseResult.InvocationConfiguration.Output,
             parseResult.InvocationConfiguration.Error,
@@ -87,7 +100,8 @@ internal static class ScanCommand
     /// <param name="cancellationToken">Stops the run (Ctrl+C).</param>
     /// <returns>
     /// 0 when the checks ran, whatever they found; <see cref="InvalidInput"/> for a wrong option value;
-    /// <see cref="ReportNotWritten"/> when the report files could not be written.
+    /// <see cref="ReportNotWritten"/> when the report files could not be written;
+    /// <see cref="NetworkNotConfirmed"/> when the operator did not confirm the network.
     /// </returns>
     internal static async Task<int> RunAsync(
         ScanRequest request,
@@ -98,7 +112,7 @@ internal static class ScanCommand
     {
         var domains = request.Domains.Where(d => !string.IsNullOrWhiteSpace(d)).ToArray();
         var sites = request.Websites.Where(s => !string.IsNullOrWhiteSpace(s)).ToArray();
-        if (domains.Length + sites.Length == 0 && !request.Gdpr && !request.Nis2)
+        if (domains.Length + sites.Length == 0 && request.Networks is null && !request.Gdpr && !request.Nis2)
         {
             await error.WriteLineAsync(Strings.NoTargets).ConfigureAwait(false);
             return InvalidInput;
@@ -114,6 +128,20 @@ internal static class ScanCommand
             }
 
             hosts.Add(host);
+        }
+
+        var localNetworks = services.LocalNetworks ?? new SystemLocalSubnetSource();
+        IReadOnlyList<LocalNetwork> networks = [];
+        if (request.Networks is { } requested)
+        {
+            var (selected, problem) = NetworkSelection.Resolve([.. requested.Where(n => !string.IsNullOrWhiteSpace(n))], localNetworks.GetNetworks());
+            if (problem is not null)
+            {
+                await error.WriteLineAsync(problem).ConfigureAwait(false);
+                return InvalidInput;
+            }
+
+            networks = selected;
         }
 
         if (request.ReportFolder is { } folder && string.IsNullOrWhiteSpace(folder))
@@ -168,7 +196,8 @@ internal static class ScanCommand
             operatorName,
             request.Role,
             domains.Select(d => new Target(TargetKind.Domain, d))
-                .Concat(hosts.Select(h => new Target(TargetKind.Website, h))),
+                .Concat(hosts.Select(h => new Target(TargetKind.Website, h)))
+                .Concat(networks.Select(n => new Target(TargetKind.Network, n.Range.ToString()))),
             services.Now());
 
         // Each area is built only when asked for: the engine runs a check on the targets of its kind.
@@ -176,6 +205,7 @@ internal static class ScanCommand
         [
             .. domains.Length > 0 ? services.CreateEmailChecks(options) : [],
             .. hosts.Count > 0 ? services.CreateWebChecks(new WebCheckOptions { DnsSource = dns }) : [],
+            .. networks.Count > 0 && services.CreateNetworkChecks is { } createNetworkChecks ? createNetworkChecks() : [],
         ];
 
         var report = new ScanReport(output);
@@ -194,12 +224,29 @@ internal static class ScanCommand
             }
         }
 
+        // The operator sees which adapter each network comes through, with a warning when it looks
+        // like a VPN, and confirms before anything is sent on the network (ADR-009).
+        if (networks.Count > 0)
+        {
+            var input = services.Input ?? Console.In;
+            if (!ConfirmNetworks(networks, request.AssumeYes, input, output))
+            {
+                await error.WriteLineAsync(Strings.NetworkNotConfirmed).ConfigureAwait(false);
+                return NetworkNotConfirmed;
+            }
+
+            notes.Add(Strings.NetworkLimitsNote);
+            report.WriteNote(Strings.NetworkLimitsNote);
+        }
+
         // The questions come before the checks: the user is at the keyboard now, not after a minute of DNS.
         var culture = CultureInfo.CurrentUICulture;
         var allAnswers = givenAnswers
             ?? (questionnaires.Length > 0 ? QuestionnairePrompt.Ask(questionnaires, services.Input ?? Console.In, output, culture) : new Dictionary<string, string>());
 
-        var runs = await new CheckEngine(new PassiveOnlyScopeGuard())
+        // Only the local network can be authorized for active checks: the guard refuses every other
+        // kind of target, as the passive-only guard of v0.1 did (ADR-004, ADR-009).
+        var runs = await new CheckEngine(new LocalNetworkScopeGuard(localNetworks))
             .RunAsync(checks, profile, scope, cancellationToken)
             .ConfigureAwait(false);
 
@@ -268,6 +315,30 @@ internal static class ScanCommand
         return null;
     }
 
+    /// <summary>Prints each network with its adapter and asks for one confirmation, unless <c>--yes</c> was given.</summary>
+    private static bool ConfirmNetworks(IReadOnlyList<LocalNetwork> networks, bool assumeYes, TextReader input, TextWriter output)
+    {
+        foreach (var network in networks)
+        {
+            var description = network.AdapterDescription.Length == 0 || network.AdapterDescription == network.AdapterName ? string.Empty : $" ({network.AdapterDescription})";
+            output.WriteLine(Format(Strings.NetworkAdapter, network.Range, network.AdapterName, description));
+            if (network.LooksLikeVpn)
+            {
+                output.WriteLine(Strings.NetworkVpnWarning);
+            }
+        }
+
+        if (assumeYes)
+        {
+            return true;
+        }
+
+        output.WriteLine(Strings.NetworkConfirm);
+        output.Write("> ");
+        var answer = input.ReadLine()?.Trim();
+        return answer is not null && YesAnswers.Contains(answer, StringComparer.OrdinalIgnoreCase);
+    }
+
     private static bool IsSelector(string selector)
     {
         try
@@ -299,6 +370,11 @@ internal static class ScanCommand
 /// <param name="Gdpr">Whether <c>--gdpr</c> was given.</param>
 /// <param name="Nis2">Whether <c>--nis2</c> was given.</param>
 /// <param name="AnswersFile">Value of <c>--answers</c>: the file of answers; <see langword="null"/> to ask in the terminal.</param>
+/// <param name="Networks">
+/// Values of <c>--network</c>: <see langword="null"/> when the option was not given, empty when it was
+/// given without a value (the network of the active adapter).
+/// </param>
+/// <param name="AssumeYes">Whether <c>--yes</c> was given: the network is not confirmed in the terminal.</param>
 internal sealed record ScanRequest(
     IReadOnlyList<string> Domains,
     IReadOnlyList<string> Websites,
@@ -311,4 +387,6 @@ internal sealed record ScanRequest(
     string? Company = null,
     bool Gdpr = false,
     bool Nis2 = false,
-    string? AnswersFile = null);
+    string? AnswersFile = null,
+    IReadOnlyList<string>? Networks = null,
+    bool AssumeYes = false);

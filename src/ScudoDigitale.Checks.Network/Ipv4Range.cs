@@ -120,6 +120,30 @@ public sealed partial record Ipv4Range
         return other.PrefixLength >= PrefixLength && (other.Network & Mask(PrefixLength)) == Network;
     }
 
+    /// <summary>
+    /// Removes the ranges that lie inside another range of the list, and the duplicates. Two CIDR
+    /// ranges either do not overlap or one contains the other, so what is left has no address in
+    /// common and its <see cref="AddressCount"/> values can be added up.
+    /// </summary>
+    /// <param name="ranges">The ranges, in any order.</param>
+    /// <returns>The ranges that are not inside another one, by network address.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="ranges"/> or one of its items is <see langword="null"/>.</exception>
+    public static IReadOnlyList<Ipv4Range> MergeOverlapping(IEnumerable<Ipv4Range> ranges)
+    {
+        ArgumentNullException.ThrowIfNull(ranges);
+        var kept = new List<Ipv4Range>();
+        foreach (var range in ranges.OrderBy(r => r?.PrefixLength))
+        {
+            ArgumentNullException.ThrowIfNull(range, nameof(ranges));
+            if (!kept.Any(k => k.Contains(range)))
+            {
+                kept.Add(range);
+            }
+        }
+
+        return [.. kept.OrderBy(r => r.Network)];
+    }
+
     /// <inheritdoc />
     public override string ToString() =>
         string.Create(

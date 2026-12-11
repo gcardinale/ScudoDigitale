@@ -29,7 +29,9 @@ public sealed class SystemLocalSubnetSourceTests
             Adapter(OperationalStatus.Up, NetworkInterfaceType.Wireless80211, ("10.0.5.7", 22)),
         ]);
 
-        Assert.Equal(["192.168.1.0/24", "10.0.4.0/22"], subnets.Select(s => s.ToString()));
+        Assert.Equal(["192.168.1.0/24", "10.0.4.0/22"], subnets.Select(s => s.Range.ToString()));
+        Assert.Equal(["Ethernet", "Wi-Fi"], subnets.Select(s => s.AdapterName));
+        Assert.Equal(["Ethernet adapter", "Wi-Fi adapter"], subnets.Select(s => s.AdapterDescription));
     }
 
     [Theory]
@@ -53,7 +55,7 @@ public sealed class SystemLocalSubnetSourceTests
     }
 
     [Fact]
-    public void Select_WhenTwoAddressesShareANetwork_ShouldReturnItOnce()
+    public void Select_WhenTwoAdaptersShareANetwork_ShouldReturnItOnceWithTheFirstAdapter()
     {
         var subnets = Select(
         [
@@ -61,20 +63,46 @@ public sealed class SystemLocalSubnetSourceTests
             Adapter(OperationalStatus.Up, NetworkInterfaceType.Wireless80211, ("192.168.1.40", 24)),
         ]);
 
-        Assert.Single(subnets);
+        Assert.Equal("Ethernet", Assert.Single(subnets).AdapterName);
+    }
+
+    [Fact]
+    public void Select_WhenVpnAdapterReportsEthernet_ShouldKeepItWithItsName()
+    {
+        // FortiClient on 09/12/2026: the adapter type is Ethernet, only the name tells it is a VPN (ADR-009).
+        var adapter = new AdapterInfo(
+            "Ethernet 3",
+            "Fortinet SSL VPN Virtual Ethernet Adapter",
+            OperationalStatus.Up,
+            NetworkInterfaceType.Ethernet,
+            [new UnicastInfo(IPAddress.Parse("10.212.134.200"), 24)]);
+
+        var network = Assert.Single(Select([adapter]));
+
+        Assert.Equal("10.212.134.0/24", network.Range.ToString());
+        Assert.True(network.LooksLikeVpn);
     }
 
     [Fact]
     public void GetSubnets_WhenReadingThisComputer_ShouldReturnOnlyValidIpv4Networks()
     {
         // Reads the adapter configuration only: nothing is sent on the network.
-        var subnets = new SystemLocalSubnetSource().GetSubnets();
+        var subnets = new SystemLocalSubnetSource().GetNetworks();
 
-        Assert.All(subnets, s => Assert.InRange(s.PrefixLength, 1, 32));
-        Assert.Equal(subnets.Count, subnets.Distinct().Count());
-        Assert.DoesNotContain(subnets, s => s.ToString().StartsWith("127.", StringComparison.Ordinal));
+        Assert.All(subnets, s => Assert.InRange(s.Range.PrefixLength, 1, 32));
+        Assert.Equal(subnets.Count, subnets.Select(s => s.Range).Distinct().Count());
+        Assert.DoesNotContain(subnets, s => s.Range.ToString().StartsWith("127.", StringComparison.Ordinal));
     }
 
+    private static readonly Dictionary<NetworkInterfaceType, string> Names = new()
+    {
+        [NetworkInterfaceType.Ethernet] = "Ethernet",
+        [NetworkInterfaceType.Wireless80211] = "Wi-Fi",
+        [NetworkInterfaceType.Loopback] = "Loopback",
+        [NetworkInterfaceType.Tunnel] = "Tunnel",
+        [NetworkInterfaceType.Ppp] = "PPP",
+    };
+
     private static AdapterInfo Adapter(OperationalStatus status, NetworkInterfaceType type, params (string Address, int Prefix)[] addresses) =>
-        new(status, type, [.. addresses.Select(a => new UnicastInfo(IPAddress.Parse(a.Address), a.Prefix))]);
+        new(Names[type], Names[type] + " adapter", status, type, [.. addresses.Select(a => new UnicastInfo(IPAddress.Parse(a.Address), a.Prefix))]);
 }

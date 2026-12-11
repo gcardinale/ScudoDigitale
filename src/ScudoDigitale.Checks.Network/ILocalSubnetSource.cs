@@ -21,11 +21,12 @@ namespace ScudoDigitale.Checks.Network;
 public interface ILocalSubnetSource
 {
     /// <summary>
-    /// Returns the networks of the adapters that are up, without duplicates. Adapters that the system
-    /// reports as loopback, tunnel or point-to-point are left out. Many VPN clients present an
-    /// adapter of another type (FortiClient and OpenVPN TAP as Ethernet, WireGuard with a type
-    /// .NET does not name), and those are NOT recognized as VPNs (ADR-009).
+    /// Returns the networks of the adapters that are up, each with the first adapter found on it,
+    /// without duplicate networks. Adapters that the system reports as loopback, tunnel or
+    /// point-to-point are left out. Many VPN clients present an adapter of another type
+    /// (FortiClient and OpenVPN TAP as Ethernet, WireGuard with a type .NET does not name), and
+    /// those are NOT left out: their name is what the operator is shown (ADR-009).
     /// </summary>
     /// <returns>The attached networks; empty when there are none.</returns>
-    IReadOnlyList<Ipv4Range> GetSubnets();
+    IReadOnlyList<LocalNetwork> GetNetworks();
 }

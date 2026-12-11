@@ -171,16 +171,16 @@ public sealed class LocalNetworkScopeGuardTests
 
         public void Set(params string[] value) => ranges = value;
 
-        public IReadOnlyList<Ipv4Range> GetSubnets()
+        public IReadOnlyList<LocalNetwork> GetNetworks()
         {
             Calls++;
-            return [.. ranges.Select(r => Ipv4Range.TryParse(r, out var range) ? range : throw new ArgumentException(r))];
+            return [.. ranges.Select(r => new LocalNetwork(Ipv4Range.TryParse(r, out var range) ? range : throw new ArgumentException(r), "eth0", string.Empty))];
         }
     }
 
     private sealed class ThrowingSubnets : ILocalSubnetSource
     {
-        public IReadOnlyList<Ipv4Range> GetSubnets() => throw new InvalidOperationException("adapters unavailable");
+        public IReadOnlyList<LocalNetwork> GetNetworks() => throw new InvalidOperationException("adapters unavailable");
     }
 
     private sealed class ActiveNetworkCheck : ICheck

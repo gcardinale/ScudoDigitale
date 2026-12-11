@@ -367,15 +367,6 @@ public sealed class ScanCommandTests
     }
 
     [Fact]
-    public async Task PassiveOnlyScopeGuard_WhenAsked_ShouldAlwaysRefuse()
-    {
-        var guard = new PassiveOnlyScopeGuard();
-
-        Assert.False(await guard.IsAuthorizedAsync(new Target(TargetKind.Domain, "example.com"), TestContext.Current.CancellationToken));
-        Assert.False(await guard.IsAuthorizedAsync(new Target(TargetKind.Network, "192.168.1.0/24"), TestContext.Current.CancellationToken));
-    }
-
-    [Fact]
     public void Default_WhenUsed_ShouldBuildTheRealEmailChecksAndReadClockAndUser()
     {
         var services = CliServices.Default;
@@ -387,6 +378,10 @@ public sealed class ScanCommandTests
         Assert.Equal(WebChecks.SystemProxyFor, services.WebProxyFor);
         Assert.InRange(services.Now(), DateTimeOffset.Now.AddMinutes(-1), DateTimeOffset.Now.AddMinutes(1));
         Assert.Equal(Environment.UserName, services.DefaultOperator());
+
+        // Null means the real adapters, read only when --network is given; no network check exists yet.
+        Assert.Null(services.LocalNetworks);
+        Assert.Null(services.CreateNetworkChecks);
     }
 
     [Theory]

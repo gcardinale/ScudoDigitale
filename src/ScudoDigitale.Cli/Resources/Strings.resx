@@ -233,4 +233,55 @@ Answer each question and press Enter.</value>
   <data name="QuestionnaireNote" xml:space="preserve">
     <value>{0} (questionnaire {1}, version {2}). {3}</value>
   </data>
+  <data name="NetworkOptionDescription" xml:space="preserve">
+    <value>Check the local network of this computer (active checks). Without a value, the network of the active adapter; otherwise an IPv4 range such as 192.168.1.0/24, private and at most /22 (1024 addresses); can be repeated.</value>
+  </data>
+  <data name="YesOptionDescription" xml:space="preserve">
+    <value>Do not ask to confirm the network to check: the adapter and any VPN warning are printed anyway.</value>
+  </data>
+  <data name="AreaNetwork" xml:space="preserve">
+    <value>Local network</value>
+  </data>
+  <data name="InvalidNetworkTarget" xml:space="preserve">
+    <value>'{0}' is not a network: write it as an IPv4 range such as 192.168.1.0/24.</value>
+  </data>
+  <data name="NetworkNotPrivate" xml:space="preserve">
+    <value>{0} is not a private network (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16): only the local network of this computer can be checked.</value>
+  </data>
+  <data name="NetworkTooLarge" xml:space="preserve">
+    <value>{0} has more than 1024 addresses: check at most a /22 at a time.</value>
+  </data>
+  <data name="NetworkNotAttached" xml:space="preserve">
+    <value>{0} is not a network this computer is attached to. Attached networks: {1}.</value>
+  </data>
+  <data name="NetworkNoneAttached" xml:space="preserve">
+    <value>this computer is not attached to any network</value>
+  </data>
+  <data name="NetworkNoneSuitable" xml:space="preserve">
+    <value>No network of this computer can be checked as a whole: it must be private and at most /22 (1024 addresses). Attached networks: {0}. Give a part of one of them with --network, for example a /24.</value>
+  </data>
+  <data name="NetworkChooseOne" xml:space="preserve">
+    <value>This computer is attached to more than one network: {0}. Choose which one to check with --network.</value>
+  </data>
+  <data name="NetworkTotalTooLarge" xml:space="preserve">
+    <value>Together the networks have {0} addresses: at most 1024 can be checked in one run. Split them across several runs.</value>
+  </data>
+  <data name="NetworkAttachedItem" xml:space="preserve">
+    <value>{0} (adapter {1})</value>
+  </data>
+  <data name="NetworkAdapter" xml:space="preserve">
+    <value>Network to check: {0}, attached through the adapter "{1}"{2}.</value>
+  </data>
+  <data name="NetworkVpnWarning" xml:space="preserve">
+    <value>  WARNING: this adapter looks like a VPN. A network reached through a VPN may belong to someone else, for example your office: check it only if you are authorized to.</value>
+  </data>
+  <data name="NetworkConfirm" xml:space="preserve">
+    <value>Check this network? Answer yes only if it is yours or you are authorized to check it. [y/N]</value>
+  </data>
+  <data name="NetworkNotConfirmed" xml:space="preserve">
+    <value>The network was not confirmed: nothing was checked.</value>
+  </data>
+  <data name="NetworkLimitsNote" xml:space="preserve">
+    <value>Note on the local network: the program checks only networks this computer is attached to, but an attached network is not necessarily yours (the Wi-Fi of a hotel or of a client): the operator's declaration is what covers it. Most VPNs are not recognized automatically, only by the name of the adapter. At most 1024 addresses are checked in one run.</value>
+  </data>
 </root>

@@ -233,4 +233,55 @@ Rispondi a ogni domanda e premi Invio.</value>
   <data name="QuestionnaireNote" xml:space="preserve">
     <value>{0} (questionario {1}, versione {2}). {3}</value>
   </data>
+  <data name="NetworkOptionDescription" xml:space="preserve">
+    <value>Controlla la rete locale di questo computer (controlli attivi). Senza valore, la rete della scheda attiva; altrimenti un intervallo IPv4 come 192.168.1.0/24, privato e al massimo /22 (1024 indirizzi); si può ripetere.</value>
+  </data>
+  <data name="YesOptionDescription" xml:space="preserve">
+    <value>Non chiedere di confermare la rete da controllare: la scheda e l'eventuale avviso VPN vengono comunque mostrati.</value>
+  </data>
+  <data name="AreaNetwork" xml:space="preserve">
+    <value>Rete locale</value>
+  </data>
+  <data name="InvalidNetworkTarget" xml:space="preserve">
+    <value>'{0}' non è una rete: scrivila come intervallo IPv4, per esempio 192.168.1.0/24.</value>
+  </data>
+  <data name="NetworkNotPrivate" xml:space="preserve">
+    <value>{0} non è una rete privata (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16): si può controllare solo la rete locale di questo computer.</value>
+  </data>
+  <data name="NetworkTooLarge" xml:space="preserve">
+    <value>{0} ha più di 1024 indirizzi: controlla al massimo una /22 alla volta.</value>
+  </data>
+  <data name="NetworkNotAttached" xml:space="preserve">
+    <value>{0} non è una rete a cui questo computer è collegato. Reti collegate: {1}.</value>
+  </data>
+  <data name="NetworkNoneAttached" xml:space="preserve">
+    <value>questo computer non è collegato a nessuna rete</value>
+  </data>
+  <data name="NetworkNoneSuitable" xml:space="preserve">
+    <value>Nessuna rete di questo computer si può controllare per intero: deve essere privata e al massimo /22 (1024 indirizzi). Reti collegate: {0}. Indica una parte di una di queste con --network, per esempio una /24.</value>
+  </data>
+  <data name="NetworkChooseOne" xml:space="preserve">
+    <value>Questo computer è collegato a più di una rete: {0}. Scegli quale controllare con --network.</value>
+  </data>
+  <data name="NetworkTotalTooLarge" xml:space="preserve">
+    <value>Le reti insieme hanno {0} indirizzi: in un'esecuzione se ne controllano al massimo 1024. Dividile in più esecuzioni.</value>
+  </data>
+  <data name="NetworkAttachedItem" xml:space="preserve">
+    <value>{0} (scheda {1})</value>
+  </data>
+  <data name="NetworkAdapter" xml:space="preserve">
+    <value>Rete da controllare: {0}, collegata tramite la scheda «{1}»{2}.</value>
+  </data>
+  <data name="NetworkVpnWarning" xml:space="preserve">
+    <value>  ATTENZIONE: questa scheda sembra una VPN. Una rete raggiunta tramite VPN può essere di altri, per esempio del tuo ufficio: controllala solo se sei autorizzato a farlo.</value>
+  </data>
+  <data name="NetworkConfirm" xml:space="preserve">
+    <value>Controllare questa rete? Rispondi sì solo se è tua o se sei autorizzato a controllarla. [s/N]</value>
+  </data>
+  <data name="NetworkNotConfirmed" xml:space="preserve">
+    <value>La rete non è stata confermata: non è stato controllato nulla.</value>
+  </data>
+  <data name="NetworkLimitsNote" xml:space="preserve">
+    <value>Nota sulla rete locale: il programma controlla solo reti a cui questo computer è collegato, ma una rete collegata non è per forza tua (il Wi-Fi di un albergo o di un cliente): a coprirla è la dichiarazione dell'operatore. La maggior parte delle VPN non viene riconosciuta in automatico, solo dal nome della scheda. In un'esecuzione si controllano al massimo 1024 indirizzi.</value>
+  </data>
 </root>

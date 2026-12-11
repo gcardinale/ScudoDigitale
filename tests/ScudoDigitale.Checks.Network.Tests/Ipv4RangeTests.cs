@@ -148,4 +148,34 @@ public sealed class Ipv4RangeTests
         Assert.Equal(parsed.GetHashCode(), built.GetHashCode());
         Assert.Equal("192.168.1.0/24", built.ToString());
     }
+
+    [Theory]
+    [InlineData("192.168.1.0/24,192.168.1.0/24", "192.168.1.0/24")]
+    [InlineData("192.168.1.128/25,192.168.1.0/24", "192.168.1.0/24")]
+    [InlineData("192.168.1.0/24,192.168.1.128/25", "192.168.1.0/24")]
+    [InlineData("192.168.2.0/24,192.168.1.0/24", "192.168.1.0/24,192.168.2.0/24")]
+    [InlineData("192.168.0.0/22,192.168.1.0/24,192.168.3.7,10.0.0.0/24", "10.0.0.0/24,192.168.0.0/22")]
+    [InlineData("192.168.1.0/25,192.168.1.128/25", "192.168.1.0/25,192.168.1.128/25")]
+    public void MergeOverlapping_WhenRangesAreNestedOrRepeated_ShouldKeepOnlyTheOuterOnes(string input, string expected)
+    {
+        var ranges = input.Split(',').Select(r => Ipv4Range.TryParse(r, out var range) ? range : throw new ArgumentException(r));
+
+        var merged = Ipv4Range.MergeOverlapping(ranges);
+
+        Assert.Equal(expected.Split(','), merged.Select(r => r.ToString()));
+    }
+
+    [Fact]
+    public void MergeOverlapping_WhenListIsEmpty_ShouldReturnNothing()
+    {
+        Assert.Empty(Ipv4Range.MergeOverlapping([]));
+    }
+
+    [Fact]
+    public void MergeOverlapping_WhenListOrItemIsNull_ShouldThrow()
+    {
+        Assert.Throws<ArgumentNullException>(() => Ipv4Range.MergeOverlapping(null!));
+        Assert.True(Ipv4Range.TryParse("192.168.1.0/24", out var range));
+        Assert.Throws<ArgumentNullException>(() => Ipv4Range.MergeOverlapping([range, null!]));
+    }
 }

@@ -43,10 +43,10 @@ Beta 0.1 out since 1 December 2026; v0.2 (local network) in development, v1.0 by
 | 🔒 Websites (HTTPS, certificate, security headers, cookies, security.txt) | ✅ working — 15 passive checks, `scudo scan --web` |
 | 🔒 Websites: TLS versions and ciphers, CMS, cookies before consent | 🗓️ after the beta |
 | 📋 GDPR/NIS2 questionnaires, HTML/PDF/JSON report | ✅ working — `--gdpr`, `--nis2`, `--report` |
-| 🌐 Local network: which networks may be probed ([ADR-009](docs/decisions/ADR-009-local-network-scope-and-v0.2-content.md)) | 🚧 in development (v0.2) — the scope rule is written and tested, the `--network` command is not there yet |
+| 🌐 Local network: which networks may be probed ([ADR-009](docs/decisions/ADR-009-local-network-scope-and-v0.2-content.md)) | 🚧 in development (v0.2) — `scudo scan --network` chooses and confirms the network, the checks are not there yet |
 | 🌐 Local network: devices, ports, services, UPnP | 🗓️ v0.2 |
 | 🧩 CVE database (NVD, CISA KEV, EPSS) | 🗓️ v1.0 |
-| 📶 Wi-Fi, 🔵 Bluetooth | 🗓️ v0.3 |
+| 📶 Wi-Fi, 🔵 Bluetooth | 🗓️ v1.1 |
 
 ## Try the email checks (from source)
 With the beta executable, use `scudo` instead of `dotnet run --project src/ScudoDigitale.Cli --`. From the source code (see *Build from source* below):

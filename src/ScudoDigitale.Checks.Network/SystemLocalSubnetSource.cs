@@ -34,7 +34,7 @@ public sealed class SystemLocalSubnetSource : ILocalSubnetSource
 
     /// <inheritdoc />
     /// <exception cref="NetworkInformationException">The operating system refused to list the adapters.</exception>
-    public IReadOnlyList<Ipv4Range> GetSubnets() =>
+    public IReadOnlyList<LocalNetwork> GetNetworks() =>
         Select(NetworkInterface.GetAllNetworkInterfaces().Select(Describe));
 
     /// <summary>
@@ -43,27 +43,31 @@ public sealed class SystemLocalSubnetSource : ILocalSubnetSource
     /// prefix is unknown, and a <c>/0</c> network would make every private range look local.
     /// </summary>
     /// <param name="adapters">The adapters as the system describes them.</param>
-    /// <returns>The networks, without duplicates, in the order found.</returns>
-    internal static IReadOnlyList<Ipv4Range> Select(IEnumerable<AdapterInfo> adapters) =>
+    /// <returns>The networks in the order found; a network seen on two adapters keeps the first.</returns>
+    internal static IReadOnlyList<LocalNetwork> Select(IEnumerable<AdapterInfo> adapters) =>
         adapters
             .Where(a => a.Status == OperationalStatus.Up && !ExcludedTypes.Contains(a.Type))
-            .SelectMany(a => a.Addresses)
-            .Where(u => u.Address.AddressFamily == AddressFamily.InterNetwork && u.PrefixLength is > 0 and <= 32)
-            .Select(u => Ipv4Range.FromAddress(u.Address, u.PrefixLength))
-            .Distinct()
+            .SelectMany(a => a.Addresses
+                .Where(u => u.Address.AddressFamily == AddressFamily.InterNetwork && u.PrefixLength is > 0 and <= 32)
+                .Select(u => new LocalNetwork(Ipv4Range.FromAddress(u.Address, u.PrefixLength), a.Name, a.Description)))
+            .DistinctBy(n => n.Range)
             .ToArray();
 
     private static AdapterInfo Describe(NetworkInterface adapter) =>
         new(
+            adapter.Name,
+            adapter.Description,
             adapter.OperationalStatus,
             adapter.NetworkInterfaceType,
             [.. adapter.GetIPProperties().UnicastAddresses.Select(u => new UnicastInfo(u.Address, u.PrefixLength))]);
 
     /// <summary>What matters of an adapter, so the selection can be tested without real adapters.</summary>
+    /// <param name="Name">Name of the adapter as the system shows it.</param>
+    /// <param name="Description">Description of the adapter (model or driver).</param>
     /// <param name="Status">Whether the adapter is up.</param>
     /// <param name="Type">Kind of adapter.</param>
     /// <param name="Addresses">Its unicast addresses.</param>
-    internal sealed record AdapterInfo(OperationalStatus Status, NetworkInterfaceType Type, IReadOnlyList<UnicastInfo> Addresses);
+    internal sealed record AdapterInfo(string Name, string Description, OperationalStatus Status, NetworkInterfaceType Type, IReadOnlyList<UnicastInfo> Addresses);
 
     /// <summary>A unicast address of an adapter.</summary>
     /// <param name="Address">The address.</param>

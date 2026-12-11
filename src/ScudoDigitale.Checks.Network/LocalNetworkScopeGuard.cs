@@ -71,6 +71,6 @@ public sealed class LocalNetworkScopeGuard : IScopeGuard
             return false;
         }
 
-        return subnets.GetSubnets().Any(subnet => subnet.Contains(range));
+        return subnets.GetNetworks().Any(network => network.Range.Contains(range));
     }
 }
