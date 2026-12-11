@@ -69,6 +69,20 @@ public sealed class NeighborTableTests
         Assert.Equal([("192.168.0.1", "a4:b1:c1:0d:e1:f1")], Describe(NeighborTable.Parse(text)));
     }
 
+    [Theory]
+    [InlineData("0x0", false)]
+    [InlineData("0x4", false)]
+    [InlineData("0x2", true)]
+    [InlineData("0x6", true)]
+    [InlineData("0xC", false)]
+    public void Parse_WhenALinuxEntryIsNotComplete_ShouldSkipItEvenWithAHardwareAddress(string flags, bool listed)
+    {
+        // A device that stopped answering keeps its last address with flags 0x0.
+        var text = $"IP address       HW type     Flags       HW address            Mask     Device\n192.168.0.7      0x1         {flags}         a4:b1:c1:0d:e1:07     *        wlan0\n";
+
+        Assert.Equal(listed ? 1 : 0, NeighborTable.Parse(text).Count);
+    }
+
     [Fact]
     public void Parse_WhenTheSameDeviceIsListedTwice_ShouldReturnItOnce()
     {

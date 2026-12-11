@@ -125,3 +125,22 @@ internal sealed class FakeScopeGuard(Func<Target, CancellationToken, Task<bool>>
 
     public static FakeScopeGuard Denying() => new((_, _) => Task.FromResult(false));
 }
+
+/// <summary>A passive check that only lists what it finds.</summary>
+internal sealed class InventoryCheck : ICheck
+{
+    public string Id => "MAIL-INV-001";
+
+    public string Title => "Inventory";
+
+    public CheckArea Area => CheckArea.Email;
+
+    public TargetKind AppliesTo => TargetKind.Domain;
+
+    public ScopeRequirement Scope => ScopeRequirement.Passive;
+
+    public bool IsInventory => true;
+
+    public Task<CheckResult> RunAsync(CheckContext context, CancellationToken cancellationToken) =>
+        Task.FromResult<CheckResult>(new CheckResult.Executed([]));
+}

@@ -42,6 +42,13 @@ public interface ICheck
     ScopeRequirement Scope { get; }
 
     /// <summary>
+    /// Whether the check only lists what it finds (the devices on a network, for example) without
+    /// judging any security measure. Such a check, even when it runs, is no evidence for the
+    /// technical questions of the questionnaires (GDPR art. 32). Default <see langword="false"/>.
+    /// </summary>
+    bool IsInventory => false;
+
+    /// <summary>
     /// Runs the check against <see cref="CheckContext.Target"/>.
     /// </summary>
     /// <param name="context">Target, profile and scope declaration.</param>

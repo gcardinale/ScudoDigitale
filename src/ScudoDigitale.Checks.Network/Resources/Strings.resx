@@ -62,7 +62,7 @@
     <value>It answered a connection attempt on TCP port {0}.</value>
   </data>
   <data name="EvidenceSilent" xml:space="preserve">
-    <value>It did not answer on TCP port {0}, but the system saw it on the network.</value>
+    <value>It did not answer on TCP port {0}, but the system has seen it on the network in the last few minutes.</value>
   </data>
   <data name="EvidenceThisComputer" xml:space="preserve">
     <value>The address of the computer running the check: it is not probed.</value>
@@ -93,5 +93,14 @@
   </data>
   <data name="TableProgramTimedOut" xml:space="preserve">
     <value>{0} did not answer within {1} seconds</value>
+  </data>
+  <data name="NeighborTableNotRead" xml:space="preserve">
+    <value>the system did not allow it to be read</value>
+  </data>
+  <data name="AllBlocked" xml:space="preserve">
+    <value>None of the {0} connection attempts left this computer: a firewall or an antivirus probably stopped them. The devices on the network cannot be listed; allow the program to connect to the local network and run the check again.</value>
+  </data>
+  <data name="SomeBlockedEvidence" xml:space="preserve">
+    <value>{0} of the {1} connection attempts were stopped on this computer, probably by a firewall or an antivirus: the devices at those addresses may be missing from the list.</value>
   </data>
 </root>

@@ -22,4 +22,5 @@ namespace ScudoDigitale.Core;
 /// <param name="Area">Area of the check.</param>
 /// <param name="Target">Target the check ran against.</param>
 /// <param name="Result">Outcome of the execution.</param>
-public sealed record CheckRun(string CheckId, string CheckTitle, CheckArea Area, Target Target, CheckResult Result);
+/// <param name="IsInventory">Whether the check only lists what it finds (<see cref="ICheck.IsInventory"/>).</param>
+public sealed record CheckRun(string CheckId, string CheckTitle, CheckArea Area, Target Target, CheckResult Result, bool IsInventory = false);

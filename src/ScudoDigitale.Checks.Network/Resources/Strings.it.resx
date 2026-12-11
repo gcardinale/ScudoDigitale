@@ -62,7 +62,7 @@
     <value>Ha risposto a un tentativo di connessione sulla porta TCP {0}.</value>
   </data>
   <data name="EvidenceSilent" xml:space="preserve">
-    <value>Non ha risposto sulla porta TCP {0}, ma il sistema l'ha visto in rete.</value>
+    <value>Non ha risposto sulla porta TCP {0}, ma il sistema l'ha visto in rete negli ultimi minuti.</value>
   </data>
   <data name="EvidenceThisComputer" xml:space="preserve">
     <value>L'indirizzo del computer che esegue il controllo: non viene sondato.</value>
@@ -93,5 +93,14 @@
   </data>
   <data name="TableProgramTimedOut" xml:space="preserve">
     <value>{0} non ha risposto entro {1} secondi</value>
+  </data>
+  <data name="NeighborTableNotRead" xml:space="preserve">
+    <value>il sistema non ne ha permesso la lettura</value>
+  </data>
+  <data name="AllBlocked" xml:space="preserve">
+    <value>Nessuno dei {0} tentativi di connessione è uscito da questo computer: probabilmente li ha fermati un firewall o un antivirus. I dispositivi in rete non si possono elencare; consenti al programma di collegarsi alla rete locale e ripeti il controllo.</value>
+  </data>
+  <data name="SomeBlockedEvidence" xml:space="preserve">
+    <value>{0} dei {1} tentativi di connessione sono stati fermati su questo computer, probabilmente da un firewall o da un antivirus: i dispositivi a quegli indirizzi possono mancare dall'elenco.</value>
   </data>
 </root>

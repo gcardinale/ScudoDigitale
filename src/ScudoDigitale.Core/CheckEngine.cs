@@ -98,7 +98,7 @@ public sealed class CheckEngine
             CheckDescriptor descriptor;
             try
             {
-                descriptor = new CheckDescriptor(check, check.Id, check.Title, check.Area, check.AppliesTo, check.Scope);
+                descriptor = new CheckDescriptor(check, check.Id, check.Title, check.Area, check.AppliesTo, check.Scope, check.IsInventory);
             }
             catch (Exception ex)
             {
@@ -143,7 +143,7 @@ public sealed class CheckEngine
         {
             var outcome = await RunOneAsync(check, context, cancellationToken).ConfigureAwait(false);
             stillRunning = outcome.StillRunning;
-            return new CheckRun(check.Id, check.Title, check.Area, context.Target, outcome.Result);
+            return new CheckRun(check.Id, check.Title, check.Area, context.Target, outcome.Result, check.IsInventory);
         }
         finally
         {
@@ -253,7 +253,7 @@ public sealed class CheckEngine
         string.Format(CultureInfo.CurrentCulture, format, argument);
 
     /// <summary>A check definition read once, so a throwing property cannot fail the run later.</summary>
-    private sealed record CheckDescriptor(ICheck Check, string Id, string Title, CheckArea Area, TargetKind AppliesTo, ScopeRequirement Scope);
+    private sealed record CheckDescriptor(ICheck Check, string Id, string Title, CheckArea Area, TargetKind AppliesTo, ScopeRequirement Scope, bool IsInventory);
 
     /// <summary>The result to report, and the abandoned work that is still running, if any.</summary>
     private sealed record Outcome(CheckResult Result, Task? StillRunning = null);

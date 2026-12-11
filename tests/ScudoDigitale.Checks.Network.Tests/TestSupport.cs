@@ -52,6 +52,8 @@ internal sealed class FakeProber : ITcpProber
 
     public TimeSpan Delay { get; init; }
 
+    public TcpProbeResult Default { get; init; } = TcpProbeResult.NoAnswer;
+
     public int MaxRunning { get; private set; }
 
     public FakeProber Answer(string address, TcpProbeResult result = TcpProbeResult.Closed)
@@ -69,9 +71,17 @@ internal sealed class FakeProber : ITcpProber
             MaxRunning = Math.Max(MaxRunning, now);
         }
 
-        await Task.Delay(Delay, CancellationToken.None);
-        Interlocked.Decrement(ref running);
-        return Answers.GetValueOrDefault(address, TcpProbeResult.NoAnswer);
+        try
+        {
+            // Like the real prober, a stopped sweep stops the attempt.
+            await Task.Delay(Delay, cancellationToken);
+        }
+        finally
+        {
+            Interlocked.Decrement(ref running);
+        }
+
+        return Answers.GetValueOrDefault(address, Default);
     }
 }
 
@@ -85,11 +95,22 @@ internal sealed class FakeNeighbors : INeighborSource
 
     public Exception? Failure { get; init; }
 
+    /// <summary>When set, read n (from 1) gives this answer instead: entries, or null to fail with <see cref="Failure"/>.</summary>
+    public Func<int, (string Address, string Mac)[]?>? PerRead { get; init; }
+
     public int Reads { get; private set; }
 
     public Task<IReadOnlyList<Neighbor>> ReadAsync(CancellationToken cancellationToken)
     {
         Reads++;
+        if (PerRead is not null)
+        {
+            var answer = PerRead(Reads);
+            return answer is null
+                ? Task.FromException<IReadOnlyList<Neighbor>>(Failure!)
+                : Task.FromResult<IReadOnlyList<Neighbor>>([.. answer.Select(e => new Neighbor(IPAddress.Parse(e.Address), Mac(e.Mac)))]);
+        }
+
         return Failure is null ? Task.FromResult<IReadOnlyList<Neighbor>>(entries) : Task.FromException<IReadOnlyList<Neighbor>>(Failure);
     }
 

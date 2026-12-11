@@ -49,6 +49,10 @@ internal sealed class DeviceDiscoveryCheck : ICheck
     public ScopeRequirement Scope => ScopeRequirement.ActiveOwnedOnly;
 
     /// <inheritdoc />
+    /// <remarks>A list of devices judges no security measure, so it is no evidence for GDPR art. 32.</remarks>
+    public bool IsInventory => true;
+
+    /// <inheritdoc />
     public async Task<CheckResult> RunAsync(CheckContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -59,22 +63,34 @@ internal sealed class DeviceDiscoveryCheck : ICheck
 
         var sweep = await inspector.SweepAsync(range, cancellationToken).ConfigureAwait(false);
         var port = inspector.Options.DiscoveryPort;
-        if (sweep.TableError is not null && sweep.Devices.All(d => d.IsThisComputer))
+        var nobodyElse = sweep.Devices.All(d => d.IsThisComputer);
+        if (nobodyElse && sweep.Attempts > 0 && sweep.Blocked == sweep.Attempts)
+        {
+            return new CheckResult.Failed(Format(Strings.AllBlocked, sweep.Attempts));
+        }
+
+        if (nobodyElse && sweep.TableError is not null)
         {
             return new CheckResult.Failed(Format(Strings.NothingFoundTableNotRead, sweep.TableError, port));
         }
 
-        var findings = sweep.Devices.Select(d => Describe(d, port)).ToList();
+        var findings = new List<Finding>();
         if (sweep.TableError is not null)
         {
-            findings.Insert(0, new Finding(CheckId, CheckArea.Network, Strings.PartialListTitle, Severity.Info, Confidence.Certain, range.ToString())
-            {
-                Evidence = Format(Strings.PartialListEvidence, sweep.TableError, port),
-            });
+            findings.Add(Partial(range, Format(Strings.PartialListEvidence, sweep.TableError, port)));
         }
 
+        if (sweep.Blocked > 0)
+        {
+            findings.Add(Partial(range, Format(Strings.SomeBlockedEvidence, sweep.Blocked, sweep.Attempts)));
+        }
+
+        findings.AddRange(sweep.Devices.Select(d => Describe(d, port)));
         return new CheckResult.Executed(findings);
     }
+
+    private static Finding Partial(Ipv4Range range, string evidence) =>
+        new(CheckId, CheckArea.Network, Strings.PartialListTitle, Severity.Info, Confidence.Certain, range.ToString()) { Evidence = evidence };
 
     private static Finding Describe(Device device, int port)
     {

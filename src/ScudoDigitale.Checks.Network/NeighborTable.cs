@@ -48,6 +48,7 @@ public static partial class NeighborTable
         {
             var match = EntryPattern().Match(line);
             if (match.Success
+                && !IsIncompleteLinuxEntry(line)
                 && Ipv4Range.TryParse(match.Groups["ip"].Value, out var single)
                 && TryParseMac(match.Groups["mac"].Value, out var mac)
                 && IsUnicast(mac))
@@ -57,6 +58,17 @@ public static partial class NeighborTable
         }
 
         return [.. neighbors.Distinct()];
+    }
+
+    /// <summary>
+    /// Whether a line of <c>/proc/net/arp</c> is an entry the kernel has not completed (flags
+    /// without <c>ATF_COM</c>, 0x2): a device that stopped answering keeps its last hardware
+    /// address there, with flags <c>0x0</c>, and must not be listed as present.
+    /// </summary>
+    private static bool IsIncompleteLinuxEntry(string line)
+    {
+        var match = LinuxFlagsPattern().Match(line);
+        return match.Success && (int.Parse(match.Groups["flags"].Value, NumberStyles.HexNumber, CultureInfo.InvariantCulture) & 0x2) == 0;
     }
 
     /// <summary>
@@ -121,6 +133,10 @@ public static partial class NeighborTable
         @"(?<![\w.])(?<ip>\d{1,3}(?:\.\d{1,3}){3})(?![\w.]).*?(?<![\w:-])(?<mac>[0-9A-Fa-f]{1,2}(?:[:-][0-9A-Fa-f]{1,2}){5})(?![\w:-])",
         RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture)]
     private static partial Regex EntryPattern();
+
+    /// <summary>A line of <c>/proc/net/arp</c>: address, hardware type, then the flags, both in hexadecimal.</summary>
+    [GeneratedRegex(@"\A\s*\S+\s+0x[0-9A-Fa-f]+\s+0x(?<flags>[0-9A-Fa-f]{1,4})\s", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture)]
+    private static partial Regex LinuxFlagsPattern();
 
     /// <summary>Six groups of one or two hexadecimal digits with one kind of separator; <c>\A</c> and <c>\z</c> so nothing else is accepted.</summary>
     [GeneratedRegex(

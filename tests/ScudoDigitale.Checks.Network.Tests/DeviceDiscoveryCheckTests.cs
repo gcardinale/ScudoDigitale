@@ -34,6 +34,9 @@ public sealed class DeviceDiscoveryCheckTests
 
         // Not passive: the engine must ask the scope guard before it runs.
         Assert.Equal(ScopeRequirement.ActiveOwnedOnly, check.Scope);
+
+        // A list of devices is no evidence for GDPR art. 32.
+        Assert.True(check.IsInventory);
     }
 
     [Fact]
@@ -90,7 +93,7 @@ public sealed class DeviceDiscoveryCheckTests
             [
                 ("Device on the network: 192.168.0.1", "Hardware address a4:b1:c1:0d:e1:f1. It answered a connection attempt on TCP port 80."),
                 ("This computer: 192.168.0.10", "The address of the computer running the check: it is not probed."),
-                ("Device on the network: 192.168.0.20", "Hardware address 3c:22:fb:10:20:30. It did not answer on TCP port 80, but the system saw it on the network."),
+                ("Device on the network: 192.168.0.20", "Hardware address 3c:22:fb:10:20:30. It did not answer on TCP port 80, but the system has seen it on the network in the last few minutes."),
                 ("Device on the network: 192.168.0.100", "Hardware address not known. It answered a connection attempt on TCP port 80."),
             ],
             result.Findings.Select(f => (f.Title, f.Evidence)));
@@ -121,7 +124,7 @@ public sealed class DeviceDiscoveryCheckTests
         var result = Assert.IsType<CheckResult.Executed>(await check.RunAsync(Context("192.168.0.0/24"), TestContext.Current.CancellationToken));
 
         Assert.Equal(
-            "Indirizzo fisico da:a1:19:00:00:01, scelto dal dispositivo stesso per riservatezza: da qui non si ricava il produttore. Non ha risposto sulla porta TCP 80, ma il sistema l'ha visto in rete.",
+            "Indirizzo fisico da:a1:19:00:00:01, scelto dal dispositivo stesso per riservatezza: da qui non si ricava il produttore. Non ha risposto sulla porta TCP 80, ma il sistema l'ha visto in rete negli ultimi minuti.",
             Assert.Single(result.Findings).Evidence);
     }
 
@@ -146,6 +149,120 @@ public sealed class DeviceDiscoveryCheckTests
         await check.RunAsync(Context("192.168.0.0/30"), TestContext.Current.CancellationToken);
 
         Assert.True(clock.Elapsed >= TimeSpan.FromMilliseconds(250), $"Read after {clock.Elapsed.TotalMilliseconds} ms.");
+    }
+
+    [Fact]
+    public async Task RunAsync_WhenTheNetworkIsLarge_ShouldReadTheTableEvery128AddressesAndKeepWhatEachReadSaw()
+    {
+        // The system drops old entries as the table grows: a device seen only early must stay.
+        var neighbors = new FakeNeighbors { PerRead = n => n == 1 ? [("192.168.0.5", "a4-b1-c1-0d-e1-05")] : [("192.168.1.200", "a4-b1-c1-0d-e1-c8")] };
+        var check = Single(neighbors, new FakeProber());
+
+        using var culture = new UiCulture("en-US");
+        var result = Assert.IsType<CheckResult.Executed>(await check.RunAsync(Context("192.168.0.0/23"), TestContext.Current.CancellationToken));
+
+        // 510 addresses: reads after 128, 256, 384 and 510, then one after settling.
+        Assert.Equal(5, neighbors.Reads);
+        Assert.Equal(["192.168.0.5", "192.168.1.200"], result.Findings.Select(f => f.Target));
+    }
+
+    [Fact]
+    public async Task RunAsync_WhenOnlyAnEarlyReadOfTheTableFailed_ShouldNotSayTheListIsIncomplete()
+    {
+        var neighbors = new FakeNeighbors { Failure = new InvalidOperationException("busy"), PerRead = n => n == 1 ? null : [("192.168.0.5", "a4-b1-c1-0d-e1-05")] };
+
+        var result = Assert.IsType<CheckResult.Executed>(await Single(neighbors, new FakeProber()).RunAsync(Context("192.168.0.0/24"), TestContext.Current.CancellationToken));
+
+        Assert.Equal(["192.168.0.5"], result.Findings.Select(f => f.Target));
+    }
+
+    [Fact]
+    public async Task RunAsync_WhenEveryAttemptIsStoppedOnThisComputer_ShouldFailInsteadOfSayingTheNetworkIsEmpty()
+    {
+        var check = Single(new FakeNeighbors(), new FakeProber { Default = TcpProbeResult.Blocked }, own: ["192.168.0.10"]);
+
+        using var culture = new UiCulture("en-US");
+        var result = await check.RunAsync(Context("192.168.0.0/24"), TestContext.Current.CancellationToken);
+
+        Assert.StartsWith("None of the 253 connection attempts left this computer", Assert.IsType<CheckResult.Failed>(result).Error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task RunAsync_WhenSomeAttemptsAreStopped_ShouldListTheDevicesAndPutTheWarningFirstInTheReport()
+    {
+        var prober = new FakeProber { Default = TcpProbeResult.Blocked }.Answer("192.168.0.1").Answer("192.168.0.2", TcpProbeResult.NoAnswer);
+
+        using var culture = new UiCulture("en-US");
+        var result = Assert.IsType<CheckResult.Executed>(await Single(new FakeNeighbors(), prober).RunAsync(Context("192.168.0.0/29"), TestContext.Current.CancellationToken));
+
+        var ordered = FindingPrioritizer.Prioritize(result.Findings).Select(p => p.Finding).ToArray();
+        Assert.Equal(["List of devices incomplete", "Device on the network: 192.168.0.1"], ordered.Select(f => f.Title));
+        Assert.Equal(
+            "4 of the 6 connection attempts were stopped on this computer, probably by a firewall or an antivirus: the devices at those addresses may be missing from the list.",
+            ordered[0].Evidence);
+    }
+
+    [Fact]
+    public async Task RunAsync_WhenTheSystemRefusesTheTable_ShouldGiveAReasonInTheUserLanguage()
+    {
+        var neighbors = new FakeNeighbors { Failure = new IOException("Permission denied") };
+
+        using var culture = new UiCulture("it-IT");
+        var result = Assert.IsType<CheckResult.Executed>(await Single(neighbors, new FakeProber().Answer("192.168.0.1")).RunAsync(Context("192.168.0.0/24"), TestContext.Current.CancellationToken));
+
+        Assert.StartsWith("Non è stato possibile leggere la tabella ARP di questo computer (il sistema non ne ha permesso la lettura)", result.Findings[0].Evidence, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task RunAsync_WhenTheOnlyWaiterGivesUp_ShouldStopTheSweepAndStartAgainNextTime()
+    {
+        var prober = new FakeProber { Delay = TimeSpan.FromMilliseconds(50) };
+        var neighbors = new FakeNeighbors();
+        var check = Single(neighbors, prober, options: Fast with { MaxConcurrentConnections = 1 });
+        using var stop = new CancellationTokenSource(TimeSpan.FromMilliseconds(200));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => check.RunAsync(Context("192.168.0.0/24"), stop.Token));
+        await Task.Delay(300, TestContext.Current.CancellationToken);
+        var afterStop = prober.Attempts.Count;
+        await Task.Delay(300, TestContext.Current.CancellationToken);
+
+        // Nothing more is sent once the sweep is stopped, far from the 254 addresses.
+        Assert.InRange(afterStop, 1, 10);
+        Assert.Equal(afterStop, prober.Attempts.Count);
+        Assert.Equal(0, neighbors.Reads);
+
+        var again = await check.RunAsync(Context("192.168.0.0/30"), TestContext.Current.CancellationToken);
+        Assert.IsType<CheckResult.Executed>(again);
+    }
+
+    [Fact]
+    public async Task RunAsync_WhenOneOfTwoWaitersGivesUp_ShouldFinishTheSweepForTheOther()
+    {
+        var prober = new FakeProber { Delay = TimeSpan.FromMilliseconds(20) }.Answer("192.168.0.3");
+        var check = Single(new FakeNeighbors(), prober, options: Fast with { MaxConcurrentConnections = 2 });
+        using var stop = new CancellationTokenSource(TimeSpan.FromMilliseconds(30));
+
+        var patient = check.RunAsync(Context("192.168.0.0/28"), TestContext.Current.CancellationToken);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => check.RunAsync(Context("192.168.0.0/28"), stop.Token));
+        var result = Assert.IsType<CheckResult.Executed>(await patient);
+
+        Assert.Equal(["192.168.0.3"], result.Findings.Select(f => f.Target));
+        Assert.Equal(14, prober.Attempts.Count);
+    }
+
+    [Fact]
+    public async Task Engine_WhenTheNetworkIsNotAttached_ShouldNotSendASingleAttempt()
+    {
+        // The whole path: engine, scope guard on the adapters of this computer, discovery check.
+        var prober = new FakeProber();
+        var guard = new LocalNetworkScopeGuard(new AttachedNetworks("192.168.0.0/24"));
+        var target = new Target(TargetKind.Network, "192.168.1.0/24");
+        var scope = new ScopeDeclaration("Mario Rossi", OperatorRole.Owner, [target], new DateTimeOffset(2026, 12, 11, 10, 0, 0, TimeSpan.FromHours(1)));
+
+        var runs = await new CheckEngine(guard).RunAsync([Single(new FakeNeighbors(), prober)], Profile.Individual(), scope, TestContext.Current.CancellationToken);
+
+        Assert.IsType<CheckResult.Skipped>(Assert.Single(runs).Result);
+        Assert.Empty(prober.Attempts);
     }
 
     [Fact]
@@ -197,7 +314,7 @@ public sealed class DeviceDiscoveryCheckTests
         await check.RunAsync(Context("192.168.0.8/29"), TestContext.Current.CancellationToken);
 
         Assert.Equal(12, prober.Attempts.Count);
-        Assert.Equal(2, neighbors.Reads);
+        Assert.Equal(4, neighbors.Reads);
     }
 
     [Theory]
@@ -242,6 +359,12 @@ public sealed class DeviceDiscoveryCheckTests
     public void GetOwnAddresses_WhenRead_ShouldReturnOnlyIpv4Addresses()
     {
         Assert.All(SystemLocalSubnetSource.GetOwnAddresses(), a => Assert.Equal(System.Net.Sockets.AddressFamily.InterNetwork, a.AddressFamily));
+    }
+
+    private sealed class AttachedNetworks(string range) : ILocalSubnetSource
+    {
+        public IReadOnlyList<LocalNetwork> GetNetworks() =>
+            [new LocalNetwork(Ipv4Range.TryParse(range, out var parsed) ? parsed : throw new ArgumentException(range), "Wi-Fi", string.Empty)];
     }
 
     private static ICheck Single(FakeNeighbors neighbors, FakeProber prober, string[]? own = null, NetworkCheckOptions? options = null) =>

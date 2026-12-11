@@ -87,10 +87,10 @@ public sealed class SystemNeighborSource : INeighborSource
         process.StandardInput.Close();
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         limit.CancelAfter(timeout);
+        var output = process.StandardOutput.ReadToEndAsync(limit.Token);
+        var error = process.StandardError.ReadToEndAsync(limit.Token);
         try
         {
-            var output = process.StandardOutput.ReadToEndAsync(limit.Token);
-            var error = process.StandardError.ReadToEndAsync(limit.Token);
             await process.WaitForExitAsync(limit.Token).ConfigureAwait(false);
             return process.ExitCode == 0 || (await output.ConfigureAwait(false)).Length > 0
                 ? await output.ConfigureAwait(false)
@@ -99,10 +99,16 @@ public sealed class SystemNeighborSource : INeighborSource
         catch (OperationCanceledException)
         {
             process.Kill(entireProcessTree: true);
+            Observe(output);
+            Observe(error);
             cancellationToken.ThrowIfCancellationRequested();
             throw new InvalidOperationException(Format(Strings.TableProgramTimedOut, path, timeout.TotalSeconds));
         }
     }
+
+    /// <summary>Observes a read that is given up, so that its failure is not reported as an unobserved exception.</summary>
+    private static void Observe(Task task) =>
+        _ = task.ContinueWith(t => _ = t.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
 
     private static string Format(string format, params object?[] arguments) =>
         string.Format(CultureInfo.CurrentCulture, format, arguments);

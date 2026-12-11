@@ -55,10 +55,31 @@ public sealed class TcpConnectProberTests
     [Fact]
     public async Task ProbeAsync_WhenTheTimeLimitPassesFirst_ShouldSayNoAnswer()
     {
-        // A limit shorter than a millisecond is over before the attempt starts.
-        var result = await new TcpConnectProber().ProbeAsync(IPAddress.Loopback, 9, TimeSpan.FromTicks(1), TestContext.Current.CancellationToken);
+        // A connection that never completes, as to an address where nobody answers.
+        var prober = new TcpConnectProber(async (_, _, token) => await Task.Delay(Timeout.Infinite, token));
+
+        var result = await prober.ProbeAsync(IPAddress.Parse("192.168.0.77"), 80, TimeSpan.FromMilliseconds(100), TestContext.Current.CancellationToken);
 
         Assert.Equal(TcpProbeResult.NoAnswer, result);
+    }
+
+    [Fact]
+    public async Task ProbeAsync_WhenTheSystemStopsTheAttempt_ShouldSayBlocked()
+    {
+        var prober = new TcpConnectProber((_, _, _) => throw new SocketException((int)SocketError.AccessDenied));
+
+        var result = await prober.ProbeAsync(IPAddress.Parse("192.168.0.77"), 80, TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken);
+
+        Assert.Equal(TcpProbeResult.Blocked, result);
+    }
+
+    [Fact]
+    public async Task ProbeAsync_WhenTheUserStopsDuringTheAttempt_ShouldThrow()
+    {
+        using var stop = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
+        var prober = new TcpConnectProber(async (_, _, token) => await Task.Delay(Timeout.Infinite, token));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => prober.ProbeAsync(IPAddress.Parse("192.168.0.77"), 80, TimeSpan.FromSeconds(30), stop.Token));
     }
 
     [Fact]
@@ -80,9 +101,14 @@ public sealed class TcpConnectProberTests
     [InlineData(SocketError.ConnectionRefused, TcpProbeResult.Closed)]
     [InlineData(SocketError.TimedOut, TcpProbeResult.NoAnswer)]
     [InlineData(SocketError.HostUnreachable, TcpProbeResult.NoAnswer)]
-    [InlineData(SocketError.NetworkUnreachable, TcpProbeResult.NoAnswer)]
-    [InlineData(SocketError.AccessDenied, TcpProbeResult.NoAnswer)]
-    public void Classify_WhenTheAttemptFails_ShouldTreatOnlyARefusalAsADevice(SocketError error, TcpProbeResult expected)
+    [InlineData(SocketError.ConnectionReset, TcpProbeResult.NoAnswer)]
+    [InlineData(SocketError.AccessDenied, TcpProbeResult.Blocked)]
+    [InlineData(SocketError.NoBufferSpaceAvailable, TcpProbeResult.Blocked)]
+    [InlineData(SocketError.NetworkUnreachable, TcpProbeResult.Blocked)]
+    [InlineData(SocketError.NetworkDown, TcpProbeResult.Blocked)]
+    [InlineData(SocketError.AddressNotAvailable, TcpProbeResult.Blocked)]
+    [InlineData(SocketError.TooManyOpenSockets, TcpProbeResult.Blocked)]
+    public void Classify_WhenTheAttemptFails_ShouldTellARefusalFromALocalStop(SocketError error, TcpProbeResult expected)
     {
         Assert.Equal(expected, TcpConnectProber.Classify(error));
     }

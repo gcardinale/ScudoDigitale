@@ -43,6 +43,17 @@ public class CheckEngineTests
     }
 
     [Fact]
+    public async Task RunAsync_WhenACheckOnlyListsWhatItFinds_ShouldSayItInItsRun()
+    {
+        var mail = FakeCheck.Returning("MAIL-SPF-001", TargetKind.Domain, Nothing);
+        var engine = new CheckEngine(FakeScopeGuard.Allowing());
+
+        var runs = await engine.RunAsync([mail, new InventoryCheck()], Individual, Make.Scope(Domain), TestContext.Current.CancellationToken);
+
+        Assert.Equal([("MAIL-SPF-001", false), ("MAIL-INV-001", true)], runs.Select(r => (r.CheckId, r.IsInventory)));
+    }
+
+    [Fact]
     public async Task RunAsync_WhenChecksMatchSomeTargets_ShouldRunEachCheckOnlyOnTargetsOfItsKind()
     {
         var mail = FakeCheck.Returning("MAIL-SPF-001", TargetKind.Domain, Nothing);

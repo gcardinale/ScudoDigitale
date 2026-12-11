@@ -89,35 +89,46 @@ public static class FindingPrioritizer
     }
 
     /// <summary>
-    /// Orders IPv4 addresses by number, so that <c>192.168.0.2</c> comes before <c>192.168.0.10</c>,
-    /// before every other target, which is ordered as text. Putting the addresses first keeps the
-    /// order consistent when addresses and names are mixed.
+    /// Orders IPv4 addresses and ranges by number, so that <c>192.168.0.2</c> comes before
+    /// <c>192.168.0.10</c> and a range such as <c>192.168.0.0/24</c> before the addresses in it,
+    /// before every other target, which is ordered as text. Putting them first keeps the order
+    /// consistent when addresses and names are mixed.
     /// </summary>
     private sealed class TargetComparer : IComparer<string>
     {
         public static readonly TargetComparer Instance = new();
 
-        public int Compare(string? x, string? y) => (IsIpv4(x, out var a), IsIpv4(y, out var b)) switch
+        public int Compare(string? x, string? y) => (Key(x), Key(y)) switch
         {
-            (true, true) => a.CompareTo(b),
-            (true, false) => -1,
-            (false, true) => 1,
+            ({ } a, { } b) => a.CompareTo(b),
+            ({ }, null) => -1,
+            (null, { }) => 1,
             _ => StringComparer.Ordinal.Compare(x, y),
         };
 
-        private static bool IsIpv4(string? text, out uint value)
+        /// <summary>The address (or the first address of the range) and the prefix length; <see langword="null"/> for any other text.</summary>
+        private static (uint Address, int Prefix)? Key(string? text)
         {
-            value = 0;
-            if (!System.Net.IPAddress.TryParse(text, out var address)
-                || address.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork
-                || address.ToString() != text)
+            var slash = text?.IndexOf('/', StringComparison.Ordinal) ?? -1;
+            var address = slash < 0 ? text : text![..slash];
+            var prefix = 32;
+            if (slash >= 0
+                && (!int.TryParse(text![(slash + 1)..], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out prefix)
+                    || prefix > 32
+                    || prefix.ToString(System.Globalization.CultureInfo.InvariantCulture) != text[(slash + 1)..]))
             {
-                return false;
+                return null;
             }
 
-            var bytes = address.GetAddressBytes();
-            value = ((uint)bytes[0] << 24) | ((uint)bytes[1] << 16) | ((uint)bytes[2] << 8) | bytes[3];
-            return true;
+            if (!System.Net.IPAddress.TryParse(address, out var parsed)
+                || parsed.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork
+                || parsed.ToString() != address)
+            {
+                return null;
+            }
+
+            var bytes = parsed.GetAddressBytes();
+            return (((uint)bytes[0] << 24) | ((uint)bytes[1] << 16) | ((uint)bytes[2] << 8) | bytes[3], prefix);
         }
     }
 }
