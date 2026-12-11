@@ -48,7 +48,7 @@ internal sealed class OpenPortsCheck(NetworkInspector inspector) : ICheck
     public bool IsInventory => true;
 
     /// <inheritdoc />
-    public TimeSpan? Timeout => inspector.PortScanTimeout;
+    public TimeSpan? Timeout => PortFindings.Timeout(inspector);
 
     /// <inheritdoc />
     public async Task<CheckResult> RunAsync(CheckContext context, CancellationToken cancellationToken)
@@ -65,11 +65,12 @@ internal sealed class OpenPortsCheck(NetworkInspector inspector) : ICheck
             return new CheckResult.Failed(failure);
         }
 
+        var details = await inspector.DetailsAsync(range, cancellationToken).ConfigureAwait(false);
         var findings = PortFindings.Incomplete(scan, CheckId, inspector.Options).ToList();
         findings.AddRange(scan.Devices.Where(d => d.Open.Count > 0).Select(d =>
-            new Finding(CheckId, CheckArea.Network, PortFindings.Format(Strings.OpenPortsDeviceTitle, d.Device.Address), Severity.Info, Confidence.Certain, d.Device.Address.ToString())
+            new Finding(CheckId, CheckArea.Network, PortFindings.Format(Strings.OpenPortsDeviceTitle, details.Label(d.Device.Address)), Severity.Info, Confidence.Certain, d.Device.Address.ToString())
             {
-                Evidence = PortFindings.Format(Strings.OpenPortsDeviceEvidence, scan.PortsTried, PortFindings.Describe(d.Open)),
+                Evidence = PortFindings.Format(Strings.OpenPortsDeviceEvidence, scan.PortsTried, PortFindings.Describe(d.Open, d.Greetings)),
             }));
         return new CheckResult.Executed(findings);
     }
@@ -78,11 +79,23 @@ internal sealed class OpenPortsCheck(NetworkInspector inspector) : ICheck
 /// <summary>What the two port checks say in the same way.</summary>
 internal static class PortFindings
 {
-    /// <summary>"80 (HTTP), 9100 (JetDirect)".</summary>
+    /// <summary>
+    /// The ports with their usual service, and what the service said when it said something:
+    /// <c>22 (SSH: OpenSSH_9.6), 9100 (JetDirect)</c>.
+    /// </summary>
     /// <param name="ports">The ports.</param>
-    /// <returns>The ports with their usual service.</returns>
-    public static string Describe(IEnumerable<int> ports) =>
-        string.Join(", ", ports.Select(p => $"{p} ({PortCatalog.ServiceOf(p)})"));
+    /// <param name="greetings">What the services said, if known.</param>
+    /// <returns>The text.</returns>
+    public static string Describe(IEnumerable<int> ports, IReadOnlyList<ServiceGreeting>? greetings = null) =>
+        string.Join(", ", ports.Select(p => greetings?.FirstOrDefault(g => g.Port == p) is { } said
+            ? $"{p} ({PortCatalog.ServiceOf(p)}: {said.Text})"
+            : $"{p} ({PortCatalog.ServiceOf(p)})"));
+
+    /// <summary>The port checks wait for the scan and for the names, which run side by side.</summary>
+    /// <param name="inspector">The inspector of the run.</param>
+    /// <returns>The longer of the two limits.</returns>
+    public static TimeSpan Timeout(NetworkInspector inspector) =>
+        inspector.PortScanTimeout > inspector.DetailsTimeout ? inspector.PortScanTimeout : inspector.DetailsTimeout;
 
     /// <summary>
     /// Why the scan has nothing to report: the sweep found no device it can vouch for, or every

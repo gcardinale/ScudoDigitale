@@ -65,6 +65,9 @@ internal sealed class DeviceDiscoveryCheck : ICheck
     public bool IsInventory => true;
 
     /// <inheritdoc />
+    public TimeSpan? Timeout => inspector.DetailsTimeout;
+
+    /// <inheritdoc />
     public async Task<CheckResult> RunAsync(CheckContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -73,7 +76,8 @@ internal sealed class DeviceDiscoveryCheck : ICheck
             return new CheckResult.Failed(Format(Strings.InvalidNetwork, context.Target.Value));
         }
 
-        var sweep = await inspector.SweepAsync(range, cancellationToken).ConfigureAwait(false);
+        var details = await inspector.DetailsAsync(range, cancellationToken).ConfigureAwait(false);
+        var sweep = details.Sweep;
         var port = inspector.Options.DiscoveryPort;
         if (Failure(sweep, port) is { } failure)
         {
@@ -89,6 +93,14 @@ internal sealed class DeviceDiscoveryCheck : ICheck
         if (sweep.Blocked > 0)
         {
             findings.Add(Partial(range, Format(Strings.SomeBlockedEvidence, sweep.Blocked, sweep.Attempts)));
+        }
+
+        if (details.NotAsked > 0)
+        {
+            findings.Add(new Finding(CheckId, CheckArea.Network, Strings.NamesIncompleteTitle, Severity.Info, Confidence.Certain, range.ToString())
+            {
+                Evidence = Format(Strings.NamesNotAskedEvidence, details.NotAsked, inspector.Options.PortScanBudget.TotalMinutes),
+            });
         }
 
         if (sweep.Devices.Any(d => d.Mac is { } mac && !NeighborTable.IsRandomized(mac)))
@@ -112,7 +124,7 @@ internal sealed class DeviceDiscoveryCheck : ICheck
             }
         }
 
-        findings.AddRange(sweep.Devices.Select(d => Describe(d, port)));
+        findings.AddRange(sweep.Devices.Select(d => Describe(d, port, details)));
         return new CheckResult.Executed(findings);
     }
 
@@ -134,7 +146,7 @@ internal sealed class DeviceDiscoveryCheck : ICheck
     private static Finding Partial(Ipv4Range range, string evidence) =>
         new(CheckId, CheckArea.Network, Strings.PartialListTitle, Severity.Info, Confidence.Certain, range.ToString()) { Evidence = evidence };
 
-    private Finding Describe(Device device, int port)
+    private Finding Describe(Device device, int port, NetworkDetails details)
     {
         var address = device.Address.ToString();
         if (device.IsThisComputer)
@@ -153,9 +165,10 @@ internal sealed class DeviceDiscoveryCheck : ICheck
             var m => Format(Strings.EvidenceMac, NeighborTable.Format(m)),
         };
         var answer = Format(device.Answered ? Strings.EvidenceAnswered : Strings.EvidenceSilent, port);
-        return new Finding(CheckId, CheckArea.Network, Format(Strings.DeviceTitle, address), Severity.Info, Confidence.Certain, address)
+        var model = details.Devices.TryGetValue(device.Address, out var known) && known.Model is { } name ? Format(Strings.EvidenceModel, name) + " " : string.Empty;
+        return new Finding(CheckId, CheckArea.Network, Format(Strings.DeviceTitle, details.Label(device.Address)), Severity.Info, Confidence.Certain, address)
         {
-            Evidence = $"{mac} {answer}",
+            Evidence = $"{model}{mac} {answer}",
             Fix = Strings.DeviceFix,
         };
     }

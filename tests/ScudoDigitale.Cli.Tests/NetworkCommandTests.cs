@@ -35,7 +35,7 @@ public sealed class NetworkCommandTests
 
         Assert.Equal(0, exitCode);
         Assert.Empty(error);
-        Assert.Contains("Network to check: 192.168.1.0/24. Adapters of this computer on it:\n  - \"Wi-Fi\" (Intel(R) Wi-Fi 6E AX211)\nOn every device found, 94 common ports will be tried with a TCP connection that is closed at once: no data is sent and no password is tried.\nCheck this network?", Normalize(output), StringComparison.Ordinal);
+        Assert.Contains("Network to check: 192.168.1.0/24. Adapters of this computer on it:\n  - \"Wi-Fi\" (Intel(R) Wi-Fi 6E AX211)\nOn every device found, 94 common ports will be tried with a TCP connection. Of the open ones, the greeting of the service is read and web servers are asked for their headers only; every device is asked for its name (mDNS, SSDP) and routers for the ports they forward (UPnP, read-only queries). No password is tried and nothing is changed.\nCheck this network?", Normalize(output), StringComparison.Ordinal);
         Assert.DoesNotContain("industrial", output, StringComparison.Ordinal);
         Assert.False(Assert.Single(SeenOptions).IncludeIndustrialPorts);
         Assert.DoesNotContain("Realtek", output, StringComparison.Ordinal);
@@ -459,7 +459,7 @@ public sealed class NetworkCommandTests
         var (exitCode, output, _) = await RunAsync(attached, [check], answer, ["scan", "--network", .. extra]);
 
         Assert.Equal(0, exitCode);
-        Assert.Contains("Su ogni dispositivo trovato verranno provate 99 porte comuni con una connessione TCP chiusa subito", output, StringComparison.Ordinal);
+        Assert.Contains("Su ogni dispositivo trovato verranno provate 99 porte comuni con una connessione TCP. Delle porte aperte si legge il messaggio di benvenuto", output, StringComparison.Ordinal);
         Assert.Contains("Attenzione: verranno provate anche le porte dei dispositivi industriali.", output, StringComparison.Ordinal);
         Assert.True(Assert.Single(SeenOptions).IncludeIndustrialPorts);
     }

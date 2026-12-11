@@ -61,7 +61,7 @@ internal sealed class RiskyServicesCheck(NetworkInspector inspector) : ICheck
     public ScopeRequirement Scope => ScopeRequirement.ActiveOwnedOnly;
 
     /// <inheritdoc />
-    public TimeSpan? Timeout => inspector.PortScanTimeout;
+    public TimeSpan? Timeout => PortFindings.Timeout(inspector);
 
     /// <inheritdoc />
     public async Task<CheckResult> RunAsync(CheckContext context, CancellationToken cancellationToken)
@@ -78,6 +78,7 @@ internal sealed class RiskyServicesCheck(NetworkInspector inspector) : ICheck
             return new CheckResult.Failed(failure);
         }
 
+        var details = await inspector.DetailsAsync(range, cancellationToken).ConfigureAwait(false);
         var incomplete = PortFindings.Incomplete(scan, CheckId, inspector.Options).ToArray();
         var findings = new List<Finding>(incomplete);
         foreach (var device in scan.Devices)
@@ -87,7 +88,7 @@ internal sealed class RiskyServicesCheck(NetworkInspector inspector) : ICheck
                 var open = service.Ports.Where(device.Open.Contains).ToArray();
                 if (open.Length > 0)
                 {
-                    findings.Add(new Finding(CheckId, CheckArea.Network, PortFindings.Format(Strings.RiskyServiceTitle, service.Name, device.Device.Address), service.Severity, service.Confidence, device.Device.Address.ToString())
+                    findings.Add(new Finding(CheckId, CheckArea.Network, PortFindings.Format(Strings.RiskyServiceTitle, service.Name, details.Label(device.Device.Address)), service.Severity, service.Confidence, device.Device.Address.ToString())
                     {
                         Evidence = PortFindings.Format(Strings.RiskyServiceEvidence, PortFindings.Describe(open)),
                         Risk = service.Risk(),

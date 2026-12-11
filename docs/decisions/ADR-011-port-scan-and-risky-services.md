@@ -22,7 +22,6 @@ The scan runs on networks of homes and small offices, where printers, cameras an
 | RDP | 3389 | Medium | Certain | full control of the computer; how ransomware spreads inside a network |
 | VNC | 5800, 5900, 5901 | Medium | Certain | screen and keyboard; short passwords, traffic often not encrypted |
 | SMB | 139, 445 | Low | Certain | normal on a NAS or a sharing computer, but within reach of ransomware |
-
 | Docker API | 2375 | Critical | Certain | full control of the computer without a password |
 | Android debugging (ADB) | 5555 | High | Certain | apps installed without a password; a common botnet target |
 | Redis, MongoDB, Elasticsearch, Memcached | 6379, 27017, 9200, 11211 | Medium | Probable | often answer without a password, which the open port does not show |

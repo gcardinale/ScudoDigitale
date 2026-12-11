@@ -2,7 +2,7 @@
 
 - **Content:** scan, db update, report commands
 - **Release:** v0.1
-- **Status:** 🟡 `scan --mail` (19/11/2026), `scan --web` (21/11/2026), `scan --report` and the questionnaires (25/11/2026), `scan --network` (11/12/2026, with device discovery `NET-DISC-001`) working; `scan --network --industrial` tries the ports of industrial devices too (ADR-011); `db update` (11/12/2026: makers of network devices, ADR-010; the CVE database will be added in v1.0); `report diff` to do
+- **Status:** 🟡 `scan --mail` (19/11/2026), `scan --web` (21/11/2026), `scan --report` and the questionnaires (25/11/2026), `scan --network` (11/12/2026, with device discovery `NET-DISC-001`) working; `scan --network --industrial` tries the ports of industrial devices too (ADR-011); the confirmation says what is sent to the devices: greetings read, web headers, names, UPnP read-only queries (ADR-012); `db update` (11/12/2026: makers of network devices, ADR-010; the CVE database will be added in v1.0); `report diff` to do
 - **Test coverage:** 100% lines (403/403), 97.4% branches (184/189) — 75 tests
 
 ## Done

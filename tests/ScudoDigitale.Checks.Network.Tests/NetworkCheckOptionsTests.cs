@@ -28,6 +28,32 @@ public sealed class NetworkCheckOptionsTests
         Assert.Equal(8, options.MaxConnectionsPerDevice);
     }
 
+    [Fact]
+    public void ReadTimeoutAndAnswerWait_WhenNothingIsSet_ShouldBeTwoSecondsAndOne() =>
+        Assert.Equal((TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(1)), (new NetworkCheckOptions().ReadTimeout, new NetworkCheckOptions().AnswerWait));
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(10_000)]
+    public void ReadTimeoutAndAnswerWait_WhenInRange_ShouldBeKept(int milliseconds)
+    {
+        var value = TimeSpan.FromMilliseconds(milliseconds);
+        var options = new NetworkCheckOptions { ReadTimeout = value, AnswerWait = value };
+
+        Assert.Equal((value, value), (options.ReadTimeout, options.AnswerWait));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(10_001)]
+    public void ReadTimeoutAndAnswerWait_WhenOutOfRange_ShouldThrow(int milliseconds)
+    {
+        var value = TimeSpan.FromMilliseconds(milliseconds);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => new NetworkCheckOptions { ReadTimeout = value });
+        Assert.Throws<ArgumentOutOfRangeException>(() => new NetworkCheckOptions { AnswerWait = value });
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(64)]

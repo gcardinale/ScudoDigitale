@@ -53,6 +53,16 @@ public static class PortCatalog
         new(44818, "EtherNet/IP", Industrial: true), new(49152, "UPnP"), new(62078, "Apple sync"),
     ];
 
+    /// <summary>What the program asks a port once it is known to be open.</summary>
+    /// <param name="port">The port.</param>
+    /// <returns>The greeting for FTP, SSH, Telnet and mail, the <c>Server</c> header for web servers, nothing otherwise.</returns>
+    public static ServiceProbe ProbeOf(int port) => ServiceOf(port) switch
+    {
+        "FTP" or "SSH" or "Telnet" or "SMTP" or "POP3" or "IMAP" => ServiceProbe.Greeting,
+        "HTTP" or "HTTP/UPnP" or "UPnP" => ServiceProbe.Http,
+        _ => ServiceProbe.None,
+    };
+
     /// <summary>The ports to try.</summary>
     /// <param name="industrial">Whether to include the ports of industrial devices.</param>
     /// <returns>The ports, in ascending order.</returns>

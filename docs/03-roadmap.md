@@ -3,6 +3,8 @@
 > Goal: **a downloadable beta 0.1 on Tuesday 1 December 2026** (latest Friday 4 December), then **v1.0 by 15 December 2026** at the latest.
 > How: the contracts in `ScudoDigitale.Core` are fixed right away, then the modules are developed **in parallel** (one worktree per module) and everything not needed for the first release is deferred to v1.1.
 > Change of 17/11/2026: packaging (single-file executables + SHA-256) moves **forward from v1.0 to the beta 0.1**, so that people can download and try the passive checks as early as possible.
+> Change of 11/12/2026 (decided by Gaetano Cardinale): **tried on Windows only.** The local network checks are tried on a real network only on Windows; the Linux and macOS executables are still published, with their automated tests, and the README says they have not been tried on a real network. Before the v0.2 merge come the names of the devices (SSDP, mDNS), the service greetings and UPnP; the domain ownership proof, the minimal Avalonia app and the comparison between reports move after v1.0.
+
 > Change of 11/12/2026 (decided by Gaetano Cardinale): **v0.3 wireless moves to v1.1**. On 11/12 v0.2 still had discovery, ports, services and UPnP to do, and v1.0 needs CVE matching and a review by 15/12/2026: the four remaining days cannot hold Wi-Fi and Bluetooth as well. v1.0 ships with email, websites, local network, CVE and questionnaires.
 
 ## Calendar
@@ -59,6 +61,6 @@ Already moved (11/12/2026): Wi-Fi and Bluetooth (the whole v0.3). If still late,
   - [x] discovery: TCP connect + ARP table, `NET-DISC-001` (11/12/2026)
   - [x] makers of the devices: IEEE lists through `scudo db update` (11/12/2026, ADR-010)
   - [x] ports and risky services: `NET-PORT-001`, `NET-SVC-001` (11/12/2026, ADR-011)
-  - [ ] discovery: names (SSDP, mDNS); service greetings and HTTP `Server`; UPnP IGD
+  - [x] names (mDNS, SSDP), service greetings and HTTP `Server`, UPnP IGD read-only: `NET-UPNP-001` (11/12/2026, ADR-012)
 - [ ] ~~v0.3 wireless~~ moved to v1.1 (11/12/2026)
 - [ ] v1.0 public (by 15/12/2026)

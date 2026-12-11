@@ -315,7 +315,7 @@ Rispondi a ogni domanda e premi Invio.</value>
     <value>Con --network, prova anche le porte dei dispositivi industriali (Modbus, Siemens S7, OPC UA, DNP3, EtherNet/IP). Alcuni PLC e pannelli datati possono bloccarsi anche solo per una connessione: usalo solo dove il responsabile dell'impianto è d'accordo.</value>
   </data>
   <data name="NetworkPortsNote" xml:space="preserve">
-    <value>Su ogni dispositivo trovato verranno provate {0} porte comuni con una connessione TCP chiusa subito: non si inviano dati e non si prova nessuna password.</value>
+    <value>Su ogni dispositivo trovato verranno provate {0} porte comuni con una connessione TCP. Delle porte aperte si legge il messaggio di benvenuto del servizio e ai server web si chiedono solo le intestazioni; a ogni dispositivo si chiede il nome (mDNS, SSDP) e ai router le porte che inoltrano (UPnP, solo richieste di lettura). Non si prova nessuna password e non si cambia nulla.</value>
   </data>
   <data name="NetworkIndustrialWarning" xml:space="preserve">
     <value>Attenzione: verranno provate anche le porte dei dispositivi industriali. Alcuni PLC e pannelli datati possono bloccarsi anche solo per una connessione: prosegui solo se l'impianto non è in produzione o se il responsabile è d'accordo.</value>

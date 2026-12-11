@@ -27,6 +27,8 @@ public sealed record NetworkCheckOptions
     private readonly TimeSpan settleDelay = TimeSpan.FromSeconds(1);
     private readonly int maxConnectionsPerDevice = 8;
     private readonly TimeSpan portScanBudget = TimeSpan.FromMinutes(10);
+    private readonly TimeSpan readTimeout = TimeSpan.FromSeconds(2);
+    private readonly TimeSpan answerWait = TimeSpan.FromSeconds(1);
 
     /// <summary>
     /// The TCP port of the connection attempt sent to every address to find the devices. Default 80.
@@ -93,6 +95,29 @@ public sealed record NetworkCheckOptions
         init => portScanBudget = value > TimeSpan.Zero && value <= TimeSpan.FromHours(1)
             ? value
             : throw new ArgumentOutOfRangeException(nameof(PortScanBudget), value, "Must be positive and at most one hour.");
+    }
+
+    /// <summary>
+    /// How long to wait for a service to greet, for the headers of a web server, or for a UPnP
+    /// description or answer: from 0 (excluded) to 10 seconds, default 2.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">The value is out of range.</exception>
+    public TimeSpan ReadTimeout
+    {
+        get => readTimeout;
+        init => readTimeout = value > TimeSpan.Zero && value <= TimeSpan.FromSeconds(10)
+            ? value
+            : throw new ArgumentOutOfRangeException(nameof(ReadTimeout), value, "Must be positive and at most 10 seconds.");
+    }
+
+    /// <summary>How long to wait for the mDNS and SSDP answers of one device: from 0 (excluded) to 10 seconds, default 1.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">The value is out of range.</exception>
+    public TimeSpan AnswerWait
+    {
+        get => answerWait;
+        init => answerWait = value > TimeSpan.Zero && value <= TimeSpan.FromSeconds(10)
+            ? value
+            : throw new ArgumentOutOfRangeException(nameof(AnswerWait), value, "Must be positive and at most 10 seconds.");
     }
 
     /// <summary>

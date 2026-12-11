@@ -226,4 +226,70 @@
   <data name="DatabaseFix" xml:space="preserve">
     <value>If it is used only by programs on the same device, make it listen only there (127.0.0.1). Otherwise turn its authentication on and allow it only from the computers that need it (firewall). Never forward its port on the router.</value>
   </data>
+  <data name="EvidenceModel" xml:space="preserve">
+    <value>Model: {0}, from its UPnP description.</value>
+  </data>
+  <data name="NamesIncompleteTitle" xml:space="preserve">
+    <value>Names incomplete</value>
+  </data>
+  <data name="NamesNotAskedEvidence" xml:space="preserve">
+    <value>{0} devices were not asked for their name: the names stop being asked after {1:0.#} minutes, so that the run ends.</value>
+  </data>
+  <data name="UpnpTitle" xml:space="preserve">
+    <value>Port forwarding by UPnP</value>
+  </data>
+  <data name="UpnpGatewayTitle" xml:space="preserve">
+    <value>{0} opens ports on request (UPnP)</value>
+  </data>
+  <data name="UpnpGatewayEvidence" xml:space="preserve">
+    <value>It offers the UPnP service {0} at {1}.</value>
+  </data>
+  <data name="UpnpExternalEvidence" xml:space="preserve">
+    <value>It reports {0} as its address on the internet.</value>
+  </data>
+  <data name="UpnpNotPublicEvidence" xml:space="preserve">
+    <value>It reports {0} as its address on the internet, which is not public: the router is itself behind another one (for example the provider's), so what it forwards may not be reachable from the internet.</value>
+  </data>
+  <data name="UpnpNoAnswerEvidence" xml:space="preserve">
+    <value>It did not answer the read-only queries, so its forwarded ports are unknown.</value>
+  </data>
+  <data name="UpnpMoreMappingsEvidence" xml:space="preserve">
+    <value>Only the first {0} forwarded ports were read.</value>
+  </data>
+  <data name="UpnpGatewayRisk" xml:space="preserve">
+    <value>Any program on a device of the network, malware included, can ask the router to open a port from the internet to that device, without a password and without anyone noticing.</value>
+  </data>
+  <data name="UpnpGatewayFix" xml:space="preserve">
+    <value>Turn off UPnP in the settings of the router, and forward by hand only the ports really needed. Game consoles and some video call programs use it: check that they still work afterwards.</value>
+  </data>
+  <data name="UpnpMappingTitle" xml:space="preserve">
+    <value>Port {0}/{1} forwarded to {2}</value>
+  </data>
+  <data name="UpnpMappingEvidence" xml:space="preserve">
+    <value>The router {0} forwards port {1} ({2}) from {3} to port {4} of {5}.</value>
+  </data>
+  <data name="UpnpAnyAddress" xml:space="preserve">
+    <value>any address on the internet</value>
+  </data>
+  <data name="UpnpMappingDescription" xml:space="preserve">
+    <value>The program that asked for it described it as "{0}".</value>
+  </data>
+  <data name="UpnpMappingDisabled" xml:space="preserve">
+    <value>The forwarding is disabled.</value>
+  </data>
+  <data name="UpnpMappingRisk" xml:space="preserve">
+    <value>Whoever reaches the address of the router on the internet reaches this port of the device, as if they were on the local network.</value>
+  </data>
+  <data name="UpnpMappingFix" xml:space="preserve">
+    <value>If the forwarding is not needed, turn off UPnP on the router, or the option of the program that asked for it (see the description). If it is needed, make sure that the service on that port asks for a password and is up to date.</value>
+  </data>
+  <data name="UpnpIncompleteTitle" xml:space="preserve">
+    <value>UPnP check incomplete</value>
+  </data>
+  <data name="UpnpIncomplete" xml:space="preserve">
+    <value>No router offering port forwarding by UPnP was found, but not every device could be asked, so the check cannot say there is none: {0}</value>
+  </data>
+  <data name="UpnpDevicesFailed" xml:space="preserve">
+    <value>The devices could not be found, so no router was asked: {0}</value>
+  </data>
 </root>

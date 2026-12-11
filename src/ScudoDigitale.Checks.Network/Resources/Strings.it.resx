@@ -226,4 +226,70 @@
   <data name="DatabaseFix" xml:space="preserve">
     <value>Se lo usano solo programmi dello stesso dispositivo, fallo rispondere solo lì (127.0.0.1). Altrimenti attiva la sua autenticazione e consentilo solo dai computer che ne hanno bisogno (firewall). Non inoltrare mai la sua porta sul router.</value>
   </data>
+  <data name="EvidenceModel" xml:space="preserve">
+    <value>Modello: {0}, dalla sua descrizione UPnP.</value>
+  </data>
+  <data name="NamesIncompleteTitle" xml:space="preserve">
+    <value>Nomi incompleti</value>
+  </data>
+  <data name="NamesNotAskedEvidence" xml:space="preserve">
+    <value>A {0} dispositivi non è stato chiesto il nome: i nomi smettono di essere chiesti dopo {1:0.#} minuti, perché l'esecuzione finisca.</value>
+  </data>
+  <data name="UpnpTitle" xml:space="preserve">
+    <value>Inoltro delle porte via UPnP</value>
+  </data>
+  <data name="UpnpGatewayTitle" xml:space="preserve">
+    <value>{0} apre porte su richiesta (UPnP)</value>
+  </data>
+  <data name="UpnpGatewayEvidence" xml:space="preserve">
+    <value>Offre il servizio UPnP {0} all'indirizzo {1}.</value>
+  </data>
+  <data name="UpnpExternalEvidence" xml:space="preserve">
+    <value>Dichiara {0} come suo indirizzo su internet.</value>
+  </data>
+  <data name="UpnpNotPublicEvidence" xml:space="preserve">
+    <value>Dichiara {0} come suo indirizzo su internet, che però non è pubblico: il router sta a sua volta dietro un altro (per esempio quello dell'operatore), quindi ciò che inoltra potrebbe non essere raggiungibile da internet.</value>
+  </data>
+  <data name="UpnpNoAnswerEvidence" xml:space="preserve">
+    <value>Non ha risposto alle richieste di sola lettura, quindi le porte che inoltra non sono note.</value>
+  </data>
+  <data name="UpnpMoreMappingsEvidence" xml:space="preserve">
+    <value>Sono state lette solo le prime {0} porte inoltrate.</value>
+  </data>
+  <data name="UpnpGatewayRisk" xml:space="preserve">
+    <value>Qualunque programma su un dispositivo della rete, malware compreso, può chiedere al router di aprire una porta da internet verso quel dispositivo, senza password e senza che nessuno se ne accorga.</value>
+  </data>
+  <data name="UpnpGatewayFix" xml:space="preserve">
+    <value>Disattiva UPnP nelle impostazioni del router e inoltra a mano solo le porte che servono davvero. Lo usano le console di gioco e alcuni programmi di videochiamata: controlla poi che funzionino ancora.</value>
+  </data>
+  <data name="UpnpMappingTitle" xml:space="preserve">
+    <value>Porta {0}/{1} inoltrata a {2}</value>
+  </data>
+  <data name="UpnpMappingEvidence" xml:space="preserve">
+    <value>Il router {0} inoltra la porta {1} ({2}) da {3} alla porta {4} di {5}.</value>
+  </data>
+  <data name="UpnpAnyAddress" xml:space="preserve">
+    <value>qualunque indirizzo di internet</value>
+  </data>
+  <data name="UpnpMappingDescription" xml:space="preserve">
+    <value>Il programma che l'ha chiesta l'ha descritta come «{0}».</value>
+  </data>
+  <data name="UpnpMappingDisabled" xml:space="preserve">
+    <value>L'inoltro è disattivato.</value>
+  </data>
+  <data name="UpnpMappingRisk" xml:space="preserve">
+    <value>Chi raggiunge l'indirizzo del router su internet raggiunge questa porta del dispositivo, come se fosse nella rete locale.</value>
+  </data>
+  <data name="UpnpMappingFix" xml:space="preserve">
+    <value>Se l'inoltro non serve, disattiva UPnP sul router, oppure l'opzione del programma che l'ha chiesto (vedi la descrizione). Se serve, verifica che il servizio su quella porta chieda una password e sia aggiornato.</value>
+  </data>
+  <data name="UpnpIncompleteTitle" xml:space="preserve">
+    <value>Controllo UPnP incompleto</value>
+  </data>
+  <data name="UpnpIncomplete" xml:space="preserve">
+    <value>Non è stato trovato nessun router che inoltri porte via UPnP, ma non a tutti i dispositivi è stato possibile chiederlo, quindi il controllo non può dire che non ce ne siano: {0}</value>
+  </data>
+  <data name="UpnpDevicesFailed" xml:space="preserve">
+    <value>Non è stato possibile trovare i dispositivi, quindi a nessun router è stato chiesto nulla: {0}</value>
+  </data>
 </root>

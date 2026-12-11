@@ -315,7 +315,7 @@ Answer each question and press Enter.</value>
     <value>With --network, also try the ports of industrial devices (Modbus, Siemens S7, OPC UA, DNP3, EtherNet/IP). Some old PLCs and panels can stop on a mere connection: use it only where the owner of the plant agrees.</value>
   </data>
   <data name="NetworkPortsNote" xml:space="preserve">
-    <value>On every device found, {0} common ports will be tried with a TCP connection that is closed at once: no data is sent and no password is tried.</value>
+    <value>On every device found, {0} common ports will be tried with a TCP connection. Of the open ones, the greeting of the service is read and web servers are asked for their headers only; every device is asked for its name (mDNS, SSDP) and routers for the ports they forward (UPnP, read-only queries). No password is tried and nothing is changed.</value>
   </data>
   <data name="NetworkIndustrialWarning" xml:space="preserve">
     <value>Warning: the ports of industrial devices will be tried too. Some old PLCs and panels can stop on a mere connection: go on only if the plant is not in production or its owner agrees.</value>

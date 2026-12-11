@@ -429,8 +429,8 @@ public sealed class DeviceDiscoveryCheckTests
     [Fact]
     public void Create_WhenCalledWithDefaults_ShouldBuildTheDiscoveryCheckWithoutTouchingTheNetwork()
     {
-        Assert.Equal(["NET-DISC-001", "NET-PORT-001", "NET-SVC-001"], NetworkChecks.Create().Select(c => c.Id));
-        Assert.Equal(3, NetworkChecks.Create(Fast).Count);
+        Assert.Equal(["NET-DISC-001", "NET-PORT-001", "NET-SVC-001", "NET-UPNP-001"], NetworkChecks.Create().Select(c => c.Id));
+        Assert.Equal(4, NetworkChecks.Create(Fast).Count);
     }
 
     /// <summary>The discovery check of a set: always the first, so that the report lists the devices before their ports.</summary>

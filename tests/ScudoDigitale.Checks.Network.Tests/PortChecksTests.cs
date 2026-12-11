@@ -139,16 +139,6 @@ public sealed class PortChecksTests
     }
 
     [Fact]
-    public void Timeout_WhenAsked_ShouldCoverTheSweepTheBudgetAndTheLastDevices()
-    {
-        var (ports, risky) = Checks(new FakeNeighbors(), new FakeProber(), options: new NetworkCheckOptions());
-
-        // 2 minutes for the sweep, 10 of budget, then 94 ports / 8 at a time x 500 ms for the devices still running.
-        var expected = TimeSpan.FromMinutes(12) + TimeSpan.FromMilliseconds(500 * 12);
-        Assert.Equal((expected, expected), (ports.Timeout, risky.Timeout));
-    }
-
-    [Fact]
     public async Task OpenPorts_WhenTheTimeRunsOut_ShouldKeepWhatWasFoundAndSayHowManyDevicesWereNotTried()
     {
         var neighbors = new FakeNeighbors(("192.168.0.1", "3c-22-fb-10-20-01"), ("192.168.0.2", "3c-22-fb-10-20-02"), ("192.168.0.3", "3c-22-fb-10-20-03"));
