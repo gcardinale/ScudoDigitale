@@ -296,4 +296,19 @@ Answer each question and press Enter.</value>
   <data name="NetworkAdaptersNotRead" xml:space="preserve">
     <value>The network adapters of this computer could not be read: {0}</value>
   </data>
+  <data name="DbDescription" xml:space="preserve">
+    <value>Public data used offline by the checks.</value>
+  </data>
+  <data name="DbUpdateDescription" xml:space="preserve">
+    <value>Download the list of makers of network devices from the IEEE (standards-oui.ieee.org, about 6 MB) and keep it on this computer. It is the only command that connects to the IEEE, which sees the address of this computer; the scans never do.</value>
+  </data>
+  <data name="VendorsDownloading" xml:space="preserve">
+    <value>Downloading the list of makers of network devices from the IEEE…</value>
+  </data>
+  <data name="VendorsUpdated" xml:space="preserve">
+    <value>List of makers updated: {0} prefixes, saved in {1}.</value>
+  </data>
+  <data name="DbUpdateFailed" xml:space="preserve">
+    <value>Update failed: {0}</value>
+  </data>
 </root>

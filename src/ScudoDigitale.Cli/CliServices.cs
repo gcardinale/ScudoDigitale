@@ -31,6 +31,8 @@ namespace ScudoDigitale.Cli;
 /// <param name="Input">Where the answers to the questionnaires and the confirmation of the network are read from; <see langword="null"/> for the console.</param>
 /// <param name="LocalNetworks">The networks this computer is attached to; <see langword="null"/> to read the real adapters.</param>
 /// <param name="CreateNetworkChecks">Builds the local network checks for one run; <see langword="null"/> for none.</param>
+/// <param name="CreateDownloadClient">Builds the client of <c>db update</c>; <see langword="null"/> for the real one.</param>
+/// <param name="DataFolder">Where <c>db update</c> saves the data; <see langword="null"/> for <see cref="Core.DataFolder.Path"/>.</param>
 internal sealed record CliServices(
     Func<EmailCheckOptions, IReadOnlyList<ICheck>> CreateEmailChecks,
     Func<WebCheckOptions, IReadOnlyList<ICheck>> CreateWebChecks,
@@ -39,7 +41,9 @@ internal sealed record CliServices(
     Func<string> DefaultOperator,
     TextReader? Input = null,
     ILocalSubnetSource? LocalNetworks = null,
-    Func<IReadOnlyList<ICheck>>? CreateNetworkChecks = null)
+    Func<IReadOnlyList<ICheck>>? CreateNetworkChecks = null,
+    Func<HttpClient>? CreateDownloadClient = null,
+    string? DataFolder = null)
 {
     /// <summary>The real email, website and local network checks, the system clock and the user name of this computer.</summary>
     public static CliServices Default { get; } = new(EmailChecks.Create, WebChecks.Create, WebChecks.SystemProxyFor, () => DateTimeOffset.Now, () => Environment.UserName, CreateNetworkChecks: () => NetworkChecks.Create());

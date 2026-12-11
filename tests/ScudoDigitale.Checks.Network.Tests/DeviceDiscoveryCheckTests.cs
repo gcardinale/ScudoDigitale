@@ -266,6 +266,51 @@ public sealed class DeviceDiscoveryCheckTests
     }
 
     [Fact]
+    public async Task RunAsync_WhenTheListOfMakersIsThere_ShouldNameTheMakerOfEachDeviceItKnows()
+    {
+        using var folder = new TemporaryFolder();
+        var vendors = VendorDirectoryTests.Saved(folder, new VendorEntry("081605", "Vodafone Italia S.p.A."));
+        var neighbors = new FakeNeighbors(("192.168.0.1", "08-16-05-25-44-70"), ("192.168.0.9", "00-20-6b-4b-5d-ab"), ("192.168.0.8", "0a-16-05-00-00-01"));
+        var check = Assert.Single(NetworkChecks.Create(neighbors, new FakeProber(), () => [], Fast, vendors));
+
+        using var culture = new UiCulture("it-IT");
+        var result = Assert.IsType<CheckResult.Executed>(await check.RunAsync(Context("192.168.0.0/24"), TestContext.Current.CancellationToken));
+
+        Assert.Equal(3, result.Findings.Count);
+        Assert.StartsWith("Indirizzo fisico 08:16:05:25:44:70 (produttore: Vodafone Italia S.p.A.). Non", result.Findings[0].Evidence, StringComparison.Ordinal);
+        Assert.StartsWith("Indirizzo fisico 0a:16:05:00:00:01, scelto dal dispositivo stesso", result.Findings[1].Evidence, StringComparison.Ordinal);
+        Assert.StartsWith("Indirizzo fisico 00:20:6b:4b:5d:ab. Non", result.Findings[2].Evidence, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task RunAsync_WhenTheListOfMakersIsMissing_ShouldSayHowToGetItOnce()
+    {
+        var neighbors = new FakeNeighbors(("192.168.0.1", "08-16-05-25-44-70"), ("192.168.0.9", "00-20-6b-4b-5d-ab"));
+
+        using var culture = new UiCulture("en-US");
+        var result = Assert.IsType<CheckResult.Executed>(await Single(neighbors, new FakeProber(), withoutMakers: true).RunAsync(Context("192.168.0.0/24"), TestContext.Current.CancellationToken));
+
+        var ordered = FindingPrioritizer.Prioritize(result.Findings).Select(p => p.Finding).ToArray();
+        Assert.Equal("Makers of the devices not shown", ordered[0].Title);
+        Assert.Equal("192.168.0.0/24", ordered[0].Target);
+        Assert.StartsWith("Run \"scudo db update\" once", ordered[0].Fix, StringComparison.Ordinal);
+        Assert.Equal(3, ordered.Length);
+    }
+
+    [Theory]
+    [InlineData("0a-16-05-00-00-01")]
+    [InlineData(null)]
+    public async Task RunAsync_WhenNoDeviceHasAMakerToShow_ShouldNotAskForTheList(string? mac)
+    {
+        var neighbors = mac is null ? new FakeNeighbors() : new FakeNeighbors(("192.168.0.8", mac));
+        var prober = new FakeProber().Answer("192.168.0.2");
+
+        var result = Assert.IsType<CheckResult.Executed>(await Single(neighbors, prober, withoutMakers: true).RunAsync(Context("192.168.0.0/24"), TestContext.Current.CancellationToken));
+
+        Assert.DoesNotContain(result.Findings, f => f.Target == "192.168.0.0/24");
+    }
+
+    [Fact]
     public async Task RunAsync_WhenNothingIsFound_ShouldReturnNoFindings()
     {
         var result = await Single(new FakeNeighbors(), new FakeProber()).RunAsync(Context("192.168.0.0/24"), TestContext.Current.CancellationToken);
@@ -367,8 +412,17 @@ public sealed class DeviceDiscoveryCheckTests
             [new LocalNetwork(Ipv4Range.TryParse(range, out var parsed) ? parsed : throw new ArgumentException(range), "Wi-Fi", string.Empty)];
     }
 
-    private static ICheck Single(FakeNeighbors neighbors, FakeProber prober, string[]? own = null, NetworkCheckOptions? options = null) =>
-        Assert.Single(NetworkChecks.Create(neighbors, prober, () => [.. (own ?? []).Select(IPAddress.Parse)], options ?? Fast));
+    /// <summary>A list of makers that knows none of the test devices, so the device findings stay as they are.</summary>
+    private static readonly VendorDirectory NoKnownMaker = LoadNoKnownMaker();
+
+    private static ICheck Single(FakeNeighbors neighbors, FakeProber prober, string[]? own = null, NetworkCheckOptions? options = null, bool withoutMakers = false) =>
+        Assert.Single(NetworkChecks.Create(neighbors, prober, () => [.. (own ?? []).Select(IPAddress.Parse)], options ?? Fast, withoutMakers ? null : NoKnownMaker));
+
+    private static VendorDirectory LoadNoKnownMaker()
+    {
+        using var folder = new TemporaryFolder();
+        return VendorDirectoryTests.Saved(folder, new VendorEntry("FFFFFE", "Nobody"));
+    }
 
     private static CheckContext Context(string value, TargetKind kind = TargetKind.Network)
     {

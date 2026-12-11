@@ -28,15 +28,22 @@ public static class NetworkChecks
     /// </summary>
     /// <param name="options">Port, timeouts and concurrency; defaults when <see langword="null"/>.</param>
     /// <returns>The checks, in report order.</returns>
+    /// <remarks>The makers come from the list saved by <c>scudo db update</c> in <see cref="DataFolder"/>, if any (ADR-010).</remarks>
     public static IReadOnlyList<ICheck> Create(NetworkCheckOptions? options = null) =>
-        Create(new SystemNeighborSource(), new TcpConnectProber(), SystemLocalSubnetSource.GetOwnAddresses, options ?? new NetworkCheckOptions());
+        Create(
+            new SystemNeighborSource(),
+            new TcpConnectProber(),
+            SystemLocalSubnetSource.GetOwnAddresses,
+            options ?? new NetworkCheckOptions(),
+            VendorDirectory.Load(Path.Combine(DataFolder.Path, VendorDirectory.FileName)));
 
     /// <summary>Creates the network checks on given sources.</summary>
     /// <param name="neighbors">Reads the ARP table.</param>
     /// <param name="prober">Sends the connection attempts.</param>
     /// <param name="ownAddresses">The addresses of this computer.</param>
     /// <param name="options">Port, timeouts and concurrency.</param>
+    /// <param name="vendors">The makers of the devices; <see langword="null"/> when the list has not been downloaded.</param>
     /// <returns>The checks, in report order.</returns>
-    internal static IReadOnlyList<ICheck> Create(INeighborSource neighbors, ITcpProber prober, Func<IReadOnlyCollection<System.Net.IPAddress>> ownAddresses, NetworkCheckOptions options) =>
-        [new DeviceDiscoveryCheck(new NetworkInspector(neighbors, prober, ownAddresses, options))];
+    internal static IReadOnlyList<ICheck> Create(INeighborSource neighbors, ITcpProber prober, Func<IReadOnlyCollection<System.Net.IPAddress>> ownAddresses, NetworkCheckOptions options, VendorDirectory? vendors = null) =>
+        [new DeviceDiscoveryCheck(new NetworkInspector(neighbors, prober, ownAddresses, options), vendors)];
 }

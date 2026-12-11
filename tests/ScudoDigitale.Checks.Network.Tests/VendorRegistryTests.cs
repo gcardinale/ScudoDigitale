@@ -1,0 +1,165 @@
+// ╔═══════════════════════════════════════════════════════════════╗
+// ║   ███████╗ ██████╗██╗   ██╗██████╗  ██████╗                   ║
+// ║   ██╔════╝██╔════╝██║   ██║██╔══██╗██╔═══██╗                  ║
+// ║   ███████╗██║     ██║   ██║██║  ██║██║   ██║                  ║
+// ║   ╚════██║██║     ██║   ██║██║  ██║██║   ██║                  ║
+// ║   ███████║╚██████╗╚██████╔╝██████╔╝╚██████╔╝  D I G I T A L E ║
+// ║   ╚══════╝ ╚═════╝ ╚═════╝ ╚═════╝  ╚═════╝                   ║
+// ║   Security check: network, Wi-Fi, websites, email, Bluetooth, ║
+// ║   GDPR and NIS2.   © 2026 Gaetano Cardinale — gcardinale.it   ║
+// ╠═══════════════════════════════════════════════════════════════╣
+// ║ SPDX-License-Identifier: AGPL-3.0-or-later                    ║
+// ║ Attribution required (AGPL sec. 7(b)): see NOTICE file        ║
+// ╚═══════════════════════════════════════════════════════════════╝
+
+using System.Net;
+
+namespace ScudoDigitale.Checks.Network.Tests;
+
+public sealed class VendorRegistryTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 11, 11, 37, 0, TimeSpan.FromHours(1));
+
+    private static readonly Uri MaL = VendorRegistry.Sources[0].Address;
+    private static readonly Uri MaM = VendorRegistry.Sources[1].Address;
+    private static readonly Uri MaS = VendorRegistry.Sources[2].Address;
+
+    [Fact]
+    public void Sources_WhenRead_ShouldBeTheThreeIeeeListsOverHttps()
+    {
+        Assert.Equal(
+            [("https://standards-oui.ieee.org/oui/oui.csv", 6), ("https://standards-oui.ieee.org/oui28/mam.csv", 7), ("https://standards-oui.ieee.org/oui36/oui36.csv", 9)],
+            VendorRegistry.Sources.Select(s => (s.Address.ToString(), s.Digits)));
+    }
+
+    [Fact]
+    public void Parse_WhenTheListIsTheIeeeFormat_ShouldReadPrefixAndMaker()
+    {
+        const string csv = "Registry,Assignment,Organization Name,Organization Address\r\n"
+            + "MA-L,081605,Vodafone Italia S.p.A.,Via Lorenteggio 240 Milano  IT 20147 \r\n"
+            + "MA-L,286FB9,\"Nokia Shanghai Bell Co., Ltd.\",\"No.388 Ning Qiao Road,Jin Qiao Pudong Shanghai\"\r\n"
+            + "MA-L,00206b,\"KONICA  MINOLTA\nHOLDINGS, INC.\",\"Tokyo\"\r\n"
+            + "MA-L,AABBCC,\"The \"\"Quoted\"\" Maker\",Somewhere";
+
+        Assert.Equal(
+            [("081605", "Vodafone Italia S.p.A."), ("286FB9", "Nokia Shanghai Bell Co., Ltd."), ("00206B", "KONICA MINOLTA HOLDINGS, INC."), ("AABBCC", "The \"Quoted\" Maker")],
+            VendorRegistry.Parse(csv, 6).Select(e => (e.Prefix, e.Name)));
+    }
+
+    [Theory]
+    [InlineData("MA-L,08160,Short,x")]
+    [InlineData("MA-L,0816055,Long,x")]
+    [InlineData("MA-L,08160G,Not hex,x")]
+    [InlineData("MA-L,081605,,x")]
+    [InlineData("MA-L,081605,   ,x")]
+    [InlineData("MA-L,787264,IEEE Registration Authority,x")]
+    [InlineData("MA-L,787265,ieee registration authority,x")]
+    [InlineData("MA-L,787266,Private,x")]
+    [InlineData("MA-L,787267")]
+    [InlineData("")]
+    public void Parse_WhenARowIsNotAMaker_ShouldLeaveItOut(string row)
+    {
+        Assert.Empty(VendorRegistry.Parse(row, 6));
+    }
+
+    [Fact]
+    public void Parse_WhenGivenNull_ShouldThrow()
+    {
+        Assert.Throws<ArgumentNullException>(() => VendorRegistry.Parse(null!, 6));
+    }
+
+    [Fact]
+    public async Task UpdateAsync_WhenTheThreeListsDownload_ShouldSaveThemAsOne()
+    {
+        using var folder = new TemporaryFolder();
+        var path = Path.Combine(folder.Path, VendorDirectory.FileName);
+        var handler = Complete();
+
+        var count = await VendorRegistry.UpdateAsync(new HttpClient(handler), path, Now, TestContext.Current.CancellationToken);
+
+        var saved = VendorDirectory.Load(path)!;
+        Assert.Equal(3, count);
+        Assert.Equal([MaL, MaM, MaS], handler.Requests);
+        Assert.Equal(Now, saved.DownloadedAt);
+        Assert.Equal("Seven Bits Maker", saved.Find(FakeNeighbors.Mac("78:72:64:41:c3:35")));
+        Assert.Equal("Thirty Six Bits Maker", saved.Find(FakeNeighbors.Mac("70:b3:d5:12:34:56")));
+    }
+
+    [Fact]
+    public async Task UpdateAsync_WhenAListIsMissing_ShouldNameItAndKeepThePreviousFile()
+    {
+        using var folder = new TemporaryFolder();
+        var path = Path.Combine(folder.Path, VendorDirectory.FileName);
+        VendorDirectory.Write(path, [new VendorEntry("081605", "Old")], Now.AddDays(-30));
+        var handler = Complete().With(MaS, "gone", HttpStatusCode.NotFound);
+
+        using var culture = new UiCulture("en-US");
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => VendorRegistry.UpdateAsync(new HttpClient(handler), path, Now, TestContext.Current.CancellationToken));
+
+        Assert.Equal("https://standards-oui.ieee.org/oui36/oui36.csv could not be downloaded (HTTP 404). The previous list of makers, if any, is kept.", error.Message);
+        Assert.Equal("Old", VendorDirectory.Load(path)!.Find(FakeNeighbors.Mac("08:16:05:00:00:01")));
+    }
+
+    [Fact]
+    public async Task UpdateAsync_WhenTheConnectionFails_ShouldSayWhyInTheUserLanguage()
+    {
+        using var folder = new TemporaryFolder();
+        var handler = Complete().Throwing(MaL, new HttpRequestException("No such host is known."));
+
+        using var culture = new UiCulture("it-IT");
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => VendorRegistry.UpdateAsync(new HttpClient(handler), Path.Combine(folder.Path, "v.tsv"), Now, TestContext.Current.CancellationToken));
+
+        Assert.Equal("Non è stato possibile scaricare https://standards-oui.ieee.org/oui/oui.csv (No such host is known.). L'elenco dei produttori precedente, se c'è, resta in uso.", error.Message);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_WhenTheServerDoesNotAnswerInTime_ShouldSaySo()
+    {
+        using var folder = new TemporaryFolder();
+        var handler = Complete().Throwing(MaM, new TaskCanceledException("timeout"));
+
+        using var culture = new UiCulture("en-US");
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => VendorRegistry.UpdateAsync(new HttpClient(handler), Path.Combine(folder.Path, "v.tsv"), Now, TestContext.Current.CancellationToken));
+
+        Assert.Contains("mam.csv could not be downloaded (no answer in time)", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_WhenAListHoldsNoMaker_ShouldSayTheFormatMayHaveChanged()
+    {
+        using var folder = new TemporaryFolder();
+        var path = Path.Combine(folder.Path, VendorDirectory.FileName);
+        var handler = Complete().With(MaM, "<html>maintenance</html>");
+
+        using var culture = new UiCulture("en-US");
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => VendorRegistry.UpdateAsync(new HttpClient(handler), path, Now, TestContext.Current.CancellationToken));
+
+        Assert.StartsWith("https://standards-oui.ieee.org/oui28/mam.csv was downloaded but holds no maker", error.Message, StringComparison.Ordinal);
+        Assert.False(File.Exists(path));
+    }
+
+    [Fact]
+    public async Task UpdateAsync_WhenTheUserStops_ShouldThrowWithoutSaving()
+    {
+        using var folder = new TemporaryFolder();
+        var path = Path.Combine(folder.Path, VendorDirectory.FileName);
+        using var stop = new CancellationTokenSource();
+        await stop.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => VendorRegistry.UpdateAsync(new HttpClient(Complete()), path, Now, stop.Token));
+        Assert.False(File.Exists(path));
+    }
+
+    [Fact]
+    public async Task UpdateAsync_WhenGivenNull_ShouldThrow()
+    {
+        await Assert.ThrowsAsync<ArgumentNullException>(() => VendorRegistry.UpdateAsync(null!, "x", Now, TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<ArgumentNullException>(() => VendorRegistry.UpdateAsync(new HttpClient(Complete()), null!, Now, TestContext.Current.CancellationToken));
+    }
+
+    internal static FakeHttpHandler Complete() =>
+        new FakeHttpHandler()
+            .With(MaL, "Registry,Assignment,Organization Name,Organization Address\nMA-L,081605,Vodafone Italia S.p.A.,Milano\nMA-L,787264,IEEE Registration Authority,Piscataway\n")
+            .With(MaM, "Registry,Assignment,Organization Name,Organization Address\nMA-M,7872644,Seven Bits Maker,x\n")
+            .With(MaS, "Registry,Assignment,Organization Name,Organization Address\nMA-S,70B3D5123,Thirty Six Bits Maker,x\n");
+}

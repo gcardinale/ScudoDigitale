@@ -103,4 +103,25 @@
   <data name="SomeBlockedEvidence" xml:space="preserve">
     <value>{0} of the {1} connection attempts were stopped on this computer, probably by a firewall or an antivirus: the devices at those addresses may be missing from the list.</value>
   </data>
+  <data name="VendorDownloadFailed" xml:space="preserve">
+    <value>{0} could not be downloaded ({1}). The previous list of makers, if any, is kept.</value>
+  </data>
+  <data name="VendorDownloadTimedOut" xml:space="preserve">
+    <value>no answer in time</value>
+  </data>
+  <data name="VendorListUnreadable" xml:space="preserve">
+    <value>{0} was downloaded but holds no maker in the expected format: the IEEE may have changed it. The previous list of makers, if any, is kept.</value>
+  </data>
+  <data name="EvidenceMacMaker" xml:space="preserve">
+    <value>Hardware address {0} (maker: {1}).</value>
+  </data>
+  <data name="MakersMissingTitle" xml:space="preserve">
+    <value>Makers of the devices not shown</value>
+  </data>
+  <data name="MakersMissingEvidence" xml:space="preserve">
+    <value>The list of makers has not been downloaded, so the devices are shown by hardware address only.</value>
+  </data>
+  <data name="MakersMissingFix" xml:space="preserve">
+    <value>Run "scudo db update" once: it downloads the list of makers from the IEEE (about 6 MB) and keeps it on this computer. The scans never connect to the IEEE.</value>
+  </data>
 </root>

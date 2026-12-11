@@ -28,10 +28,16 @@ internal sealed class DeviceDiscoveryCheck : ICheck
     public const string CheckId = "NET-DISC-001";
 
     private readonly NetworkInspector inspector;
+    private readonly VendorDirectory? vendors;
 
     /// <summary>Creates the check.</summary>
     /// <param name="inspector">Shared sweeps of the run.</param>
-    public DeviceDiscoveryCheck(NetworkInspector inspector) => this.inspector = inspector;
+    /// <param name="vendors">The makers of the devices; <see langword="null"/> when the list has not been downloaded.</param>
+    public DeviceDiscoveryCheck(NetworkInspector inspector, VendorDirectory? vendors = null)
+    {
+        this.inspector = inspector;
+        this.vendors = vendors;
+    }
 
     /// <inheritdoc />
     public string Id => CheckId;
@@ -85,6 +91,15 @@ internal sealed class DeviceDiscoveryCheck : ICheck
             findings.Add(Partial(range, Format(Strings.SomeBlockedEvidence, sweep.Blocked, sweep.Attempts)));
         }
 
+        if (vendors is null && sweep.Devices.Any(d => d.Mac is { } mac && !NeighborTable.IsRandomized(mac)))
+        {
+            findings.Add(new Finding(CheckId, CheckArea.Network, Strings.MakersMissingTitle, Severity.Info, Confidence.Certain, range.ToString())
+            {
+                Evidence = Strings.MakersMissingEvidence,
+                Fix = Strings.MakersMissingFix,
+            });
+        }
+
         findings.AddRange(sweep.Devices.Select(d => Describe(d, port)));
         return new CheckResult.Executed(findings);
     }
@@ -92,7 +107,7 @@ internal sealed class DeviceDiscoveryCheck : ICheck
     private static Finding Partial(Ipv4Range range, string evidence) =>
         new(CheckId, CheckArea.Network, Strings.PartialListTitle, Severity.Info, Confidence.Certain, range.ToString()) { Evidence = evidence };
 
-    private static Finding Describe(Device device, int port)
+    private Finding Describe(Device device, int port)
     {
         var address = device.Address.ToString();
         if (device.IsThisComputer)
@@ -103,9 +118,13 @@ internal sealed class DeviceDiscoveryCheck : ICheck
             };
         }
 
-        var mac = device.Mac is null
-            ? Strings.EvidenceNoMac
-            : Format(NeighborTable.IsRandomized(device.Mac) ? Strings.EvidenceMacRandomized : Strings.EvidenceMac, NeighborTable.Format(device.Mac));
+        var mac = device.Mac switch
+        {
+            null => Strings.EvidenceNoMac,
+            var m when NeighborTable.IsRandomized(m) => Format(Strings.EvidenceMacRandomized, NeighborTable.Format(m)),
+            var m when vendors?.Find(m) is { } maker => Format(Strings.EvidenceMacMaker, NeighborTable.Format(m), maker),
+            var m => Format(Strings.EvidenceMac, NeighborTable.Format(m)),
+        };
         var answer = Format(device.Answered ? Strings.EvidenceAnswered : Strings.EvidenceSilent, port);
         return new Finding(CheckId, CheckArea.Network, Format(Strings.DeviceTitle, address), Severity.Info, Confidence.Certain, address)
         {

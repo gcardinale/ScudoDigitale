@@ -103,4 +103,25 @@
   <data name="SomeBlockedEvidence" xml:space="preserve">
     <value>{0} dei {1} tentativi di connessione sono stati fermati su questo computer, probabilmente da un firewall o da un antivirus: i dispositivi a quegli indirizzi possono mancare dall'elenco.</value>
   </data>
+  <data name="VendorDownloadFailed" xml:space="preserve">
+    <value>Non è stato possibile scaricare {0} ({1}). L'elenco dei produttori precedente, se c'è, resta in uso.</value>
+  </data>
+  <data name="VendorDownloadTimedOut" xml:space="preserve">
+    <value>nessuna risposta in tempo</value>
+  </data>
+  <data name="VendorListUnreadable" xml:space="preserve">
+    <value>{0} è stato scaricato ma non contiene produttori nel formato atteso: l'IEEE potrebbe averlo cambiato. L'elenco dei produttori precedente, se c'è, resta in uso.</value>
+  </data>
+  <data name="EvidenceMacMaker" xml:space="preserve">
+    <value>Indirizzo fisico {0} (produttore: {1}).</value>
+  </data>
+  <data name="MakersMissingTitle" xml:space="preserve">
+    <value>Produttori dei dispositivi non indicati</value>
+  </data>
+  <data name="MakersMissingEvidence" xml:space="preserve">
+    <value>L'elenco dei produttori non è stato scaricato, quindi i dispositivi sono indicati solo con l'indirizzo fisico.</value>
+  </data>
+  <data name="MakersMissingFix" xml:space="preserve">
+    <value>Esegui una volta "scudo db update": scarica dall'IEEE l'elenco dei produttori (circa 6 MB) e lo tiene su questo computer. Le scansioni non si collegano mai all'IEEE.</value>
+  </data>
 </root>

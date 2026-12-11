@@ -296,4 +296,19 @@ Rispondi a ogni domanda e premi Invio.</value>
   <data name="NetworkAdaptersNotRead" xml:space="preserve">
     <value>Non è stato possibile leggere le schede di rete di questo computer: {0}</value>
   </data>
+  <data name="DbDescription" xml:space="preserve">
+    <value>Dati pubblici usati dai controlli senza collegarsi.</value>
+  </data>
+  <data name="DbUpdateDescription" xml:space="preserve">
+    <value>Scarica dall'IEEE (standards-oui.ieee.org, circa 6 MB) l'elenco dei produttori dei dispositivi di rete e lo tiene su questo computer. È l'unico comando che si collega all'IEEE, che vede l'indirizzo di questo computer; le scansioni non lo fanno mai.</value>
+  </data>
+  <data name="VendorsDownloading" xml:space="preserve">
+    <value>Scaricamento dall'IEEE dell'elenco dei produttori dei dispositivi di rete…</value>
+  </data>
+  <data name="VendorsUpdated" xml:space="preserve">
+    <value>Elenco dei produttori aggiornato: {0} prefissi, salvati in {1}.</value>
+  </data>
+  <data name="DbUpdateFailed" xml:space="preserve">
+    <value>Aggiornamento non riuscito: {0}</value>
+  </data>
 </root>
