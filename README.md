@@ -30,14 +30,14 @@ Every issue in the report lists: **severity**, **CVE and CVSS score**, **EPSS** 
 - It is a **self-assessment** tool: it does not replace a professional penetration test or legal advice. False positives and false negatives are possible.
 
 ## Download
-The **beta 0.1** (email, website, GDPR/NIS2 questionnaires and reports) is in [Releases](https://github.com/gcardinale/ScudoDigitale/releases/tag/v0.1.0-beta) since **1 December 2026**: one executable for Windows, Linux and macOS (Intel and Apple Silicon), .NET included, with SHA-256 hashes. The release notes explain how to verify the download and how to open an executable that is not signed yet. Version 1.0 follows by mid-December 2026 with build provenance attestation.
+The **beta 0.2** (local network, email, website, GDPR/NIS2 questionnaires and reports) is in [Releases](https://github.com/gcardinale/ScudoDigitale/releases/tag/v0.2.0-beta) since **11 December 2026** (beta 0.1, without the network, came out on 1 December): one executable for Windows, Linux and macOS (Intel and Apple Silicon), .NET included, with SHA-256 hashes. The release notes explain how to verify the download and how to open an executable that is not signed yet. Version 1.0 follows by mid-December 2026 with build provenance attestation.
 
 **Tested on Windows.** The executables for Linux and macOS are built and their automated tests pass on both systems, but the program has been tried on a real network only on Windows. The local network checks read the system's ARP table, which works differently on each system: on Linux and macOS they are expected to work, but nobody has tried them there yet. Reports of how they behave are welcome in the [issues](https://github.com/gcardinale/ScudoDigitale/issues).
 
 To prepare a release: set `<Version>` in `Directory.Build.props`, write `docs/releases/v<Version>.md`, push the tag `v<Version>`; the [Release workflow](.github/workflows/release.yml) tests, builds the four executables and creates a **draft** pre-release to be published by hand.
 
 ## Project status
-Beta 0.1 out since 1 December 2026; beta 0.2 (local network) completed on 11 December 2026; v1.0 by 15 December 2026. See the [roadmap](docs/03-roadmap.md), the [functional specification](docs/00-functional-spec.md) and the weekly [build journal](docs/journal/README.md).
+Beta 0.1 out on 1 December 2026, beta 0.2 (local network) on 11 December 2026; v1.0 by 15 December 2026. See the [roadmap](docs/03-roadmap.md), the [functional specification](docs/00-functional-spec.md) and the weekly [build journal](docs/journal/README.md).
 
 | Area | Status |
 |---|---|
