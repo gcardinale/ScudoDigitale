@@ -253,10 +253,11 @@ public class CheckEngineTests
     }
 
     [Theory(Timeout = 10_000)]
-    [InlineData(null, 200, "The check did not finish within 0.1 seconds.")]
-    [InlineData(50, 200, "The check did not finish within 0.1 seconds.")]
-    [InlineData(400, 200, null)]
-    [InlineData(300, 1_000, "The check did not finish within 0.3 seconds.")]
+    // -1: the check never ends on its own, so the limit decides alone (no race on a slow CI machine).
+    [InlineData(null, -1, "The check did not finish within 0.1 seconds.")]
+    [InlineData(50, -1, "The check did not finish within 0.1 seconds.")]
+    [InlineData(3_000, 200, null)]
+    [InlineData(300, -1, "The check did not finish within 0.3 seconds.")]
     public async Task RunAsync_WhenACheckAsksForMoreTime_ShouldGiveItTheLongerLimitOnly(int? askedMilliseconds, int takesMilliseconds, string? error)
     {
         using var _ = new UiCulture("en-US");

@@ -236,12 +236,18 @@ public sealed class DeviceNamesTests
     public async Task ExchangeAsync_WhenTheDeviceAnswers_ShouldKeepOnlyWhatComesFromItsAddress()
     {
         using var device = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
-        using var other = new UdpClient(new IPEndPoint(IPAddress.Parse("127.0.0.2"), 0));
+
+        // macOS has only 127.0.0.1 on its loopback: there, the answer from another address is tried on Windows and Linux only.
+        using var other = OtherLoopback();
         var target = (IPEndPoint)device.Client.LocalEndPoint!;
         var answering = Task.Run(async () =>
         {
             var question = await device.ReceiveAsync(TestContext.Current.CancellationToken);
-            await other.SendAsync("from elsewhere"u8.ToArray(), question.RemoteEndPoint, TestContext.Current.CancellationToken);
+            if (other is not null)
+            {
+                await other.SendAsync("from elsewhere"u8.ToArray(), question.RemoteEndPoint, TestContext.Current.CancellationToken);
+            }
+
             await device.SendAsync(question.Buffer.Concat("!"u8.ToArray()).ToArray(), question.RemoteEndPoint, TestContext.Current.CancellationToken);
             await device.SendAsync("again"u8.ToArray(), question.RemoteEndPoint, TestContext.Current.CancellationToken);
         }, TestContext.Current.CancellationToken);
@@ -251,6 +257,19 @@ public sealed class DeviceNamesTests
 
         Assert.Equal(["hello!", "again"], answers.Answers.Select(a => Encoding.ASCII.GetString(a)));
         Assert.False(answers.Blocked);
+    }
+
+    /// <summary>A socket on 127.0.0.2, or none where the system has no such address.</summary>
+    private static UdpClient? OtherLoopback()
+    {
+        try
+        {
+            return new UdpClient(new IPEndPoint(IPAddress.Parse("127.0.0.2"), 0));
+        }
+        catch (SocketException)
+        {
+            return null;
+        }
     }
 
     [Fact]
