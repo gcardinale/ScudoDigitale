@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="DiscoveryTitle" xml:space="preserve">
+    <value>Dispositivi sulla rete locale</value>
+  </data>
+  <data name="DeviceTitle" xml:space="preserve">
+    <value>Dispositivo sulla rete: {0}</value>
+  </data>
+  <data name="ThisComputerTitle" xml:space="preserve">
+    <value>Questo computer: {0}</value>
+  </data>
+  <data name="EvidenceMac" xml:space="preserve">
+    <value>Indirizzo fisico {0}.</value>
+  </data>
+  <data name="EvidenceMacRandomized" xml:space="preserve">
+    <value>Indirizzo fisico {0}, scelto dal dispositivo stesso per riservatezza: da qui non si ricava il produttore.</value>
+  </data>
+  <data name="EvidenceNoMac" xml:space="preserve">
+    <value>Indirizzo fisico non noto.</value>
+  </data>
+  <data name="EvidenceAnswered" xml:space="preserve">
+    <value>Ha risposto a un tentativo di connessione sulla porta TCP {0}.</value>
+  </data>
+  <data name="EvidenceSilent" xml:space="preserve">
+    <value>Non ha risposto sulla porta TCP {0}, ma il sistema l'ha visto in rete.</value>
+  </data>
+  <data name="EvidenceThisComputer" xml:space="preserve">
+    <value>L'indirizzo del computer che esegue il controllo: non viene sondato.</value>
+  </data>
+  <data name="DeviceFix" xml:space="preserve">
+    <value>Verifica di riconoscere questo dispositivo. Uno che non riconosci può essere un apparecchio dimenticato o qualcuno che usa la tua rete: cerca il suo indirizzo nell'elenco dei dispositivi collegati del router.</value>
+  </data>
+  <data name="InvalidNetwork" xml:space="preserve">
+    <value>'{0}' non è un intervallo di rete come 192.168.1.0/24.</value>
+  </data>
+  <data name="NeighborTableUnsupported" xml:space="preserve">
+    <value>su questo sistema non si può leggere la tabella ARP</value>
+  </data>
+  <data name="PartialListTitle" xml:space="preserve">
+    <value>Elenco dei dispositivi incompleto</value>
+  </data>
+  <data name="PartialListEvidence" xml:space="preserve">
+    <value>Non è stato possibile leggere la tabella ARP di questo computer ({0}): sono elencati solo i dispositivi che hanno risposto sulla porta TCP {1}, senza indirizzo fisico.</value>
+  </data>
+  <data name="NothingFoundTableNotRead" xml:space="preserve">
+    <value>Nessun dispositivo ha risposto sulla porta TCP {1} e non è stato possibile leggere la tabella ARP di questo computer ({0}): i dispositivi in rete non si possono elencare.</value>
+  </data>
+  <data name="TableProgramNotStarted" xml:space="preserve">
+    <value>{0} non è partito</value>
+  </data>
+  <data name="TableProgramFailed" xml:space="preserve">
+    <value>{0} è terminato con il codice {1}: {2}</value>
+  </data>
+  <data name="TableProgramTimedOut" xml:space="preserve">
+    <value>{0} non ha risposto entro {1} secondi</value>
+  </data>
+</root>

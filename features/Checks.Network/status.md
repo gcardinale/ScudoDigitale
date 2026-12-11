@@ -3,7 +3,7 @@
 - **Content:** LAN discovery, ports, services, UPnP
 - **Release:** v0.2 (content fixed by [ADR-009](../../docs/decisions/ADR-009-local-network-scope-and-v0.2-content.md))
 - **Status:** 🟡 in progress, on branch `feature/v0.2-network`
-- **Test coverage:** 100% lines, 100% branches (100 tests, 09/12/2026)
+- **Test coverage:** 100% lines, 97% branches (251 tests, 11/12/2026). The branches left are the other systems' ways of reading the ARP table, run by the CI on Linux and macOS.
 
 ## Done
 - `LocalNetworkScopeGuard` (09/12/2026). It authorizes a `Network` target only when it is a private IPv4 range of at most `/22` that lies inside the network of an adapter that is up and is not loopback, tunnel or PPP. The adapters are read again at every check.
@@ -12,17 +12,21 @@
 - `ILocalSubnetSource.GetNetworks()` returns each network once per adapter attached to it, with the adapter's name and description (`LocalNetwork`): a VPN with the same range as the Wi-Fi is not hidden behind it (review of 11/12/2026). And `LocalNetwork.LooksLikeVpn` recognizes the names VPN clients give their adapters (Fortinet, OpenVPN/TAP, WireGuard/Wintun, AnyConnect, GlobalProtect, Tailscale, names ending in "vpn" such as ProtonVPN, "Tunnel", `tun`/`utun`/`wg`/`tailscale0`...) (11/12/2026).
 - `Ipv4Range.MergeOverlapping`: drops the ranges inside another one, so the sizes can be added up (11/12/2026).
 - Wired into the CLI (11/12/2026): see `features/Cli/status.md`.
-- Counter-checks: 17 mutations. The first round had 15, all red. The independent review of 09/12 then found 2 that stayed green: containment without the prefix comparison, and 10/7 instead of 10/8. Tests now catch both.
+- **`NET-DISC-001` device discovery (11/12/2026)**, the first active check. `NetworkInspector` sweeps each network once per run, shared by the checks like `EmailDomainInspector`: one TCP connection attempt (port 80, 500 ms, at most 64 at a time) to every host address of the confirmed range and to nothing else, never to this computer's own addresses; then it waits 1 s and reads the ARP table the attempts have filled. A refusal counts as an answer: the device is there. No privileges and no raw packets. The ARP table comes from `/proc/net/arp` on Linux and from the `arp` program on Windows (`System32\arp.exe -a`, any language) and macOS (`/usr/sbin/arp -an`), always by full path (`SystemNeighborSource`, parsed by `NeighborTable`: whole words only, unicast only, private "randomized" addresses recognized). If the table cannot be read, the devices that answered are still listed with a finding saying the list is incomplete; if nobody answered either, the check fails and says why. One Info finding per device: IP, hardware address, whether it answered; this computer listed as such.
+- The report orders IPv4 targets by number (`FindingPrioritizer`), so `192.168.0.2` comes before `192.168.0.10`.
+- First real run on the author's home network (11/12/2026): 13 devices plus this computer in about 7 seconds, the same 14 addresses on a second run, two phones with randomized addresses.
+- Counter-checks of discovery: 38 mutations, all red. Two were green at first and showed gaps in the tests, not in the code: a letter glued in front of the IP address, and the order of addresses against names (the mutation changed one side only); both are now pinned.
+- Counter-checks of the guard: 17 mutations. The first round had 15, all red. The independent review of 09/12 then found 2 that stayed green: containment without the prefix comparison, and 10/7 instead of 10/8. Tests now catch both.
 
 ## To do (v0.2, in this order)
-1. Shared analysis of the network per run (like `EmailDomainInspector`): discovery through TCP connect, then the ARP table (Windows `GetIpNetTable2` / Linux `/proc/net/arp` / macOS `arp -an`, behind an interface), SSDP, mDNS. Produce an Info finding per device with IP, MAC, vendor (OUI) and name.
+1. Discovery, what is left: maker from the hardware address (OUI list, offline), name from SSDP and mDNS.
 2. TCP connect scan of about 100 ports on the devices found, with a concurrency limit and timeouts.
 3. Service greetings (FTP, SSH, Telnet) and the HTTP `Server` header, saved as structured product and version for the CVE lookup of v1.0.
 4. Risky services: Telnet, cleartext FTP, RDP, VNC, SMB.
 5. UPnP IGD with read-only actions only: whether port mapping is allowed, the forwarded ports, the public IP.
 - **Every address a check contacts must lie inside the authorized range**, including those learned from SSDP, mDNS and UPnP `LOCATION` (ADR-009). Pin it with a test per check.
 - Every check provides a localized `Title` in English and Italian (ADR-005).
-- The network checks are handed to the CLI through `CliServices.CreateNetworkChecks` (today `null`: no check yet).
+- The network checks are handed to the CLI through `CliServices.CreateNetworkChecks` (`NetworkChecks.Create`).
 
 ## Later (after v1.0)
 SMBv1, VNC without a password, NetBIOS, ping sweep, router models with factory credentials, reading the routing table so that a VPN routing only part of the network is seen (ADR-009).

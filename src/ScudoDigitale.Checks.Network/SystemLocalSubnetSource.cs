@@ -38,6 +38,18 @@ public sealed class SystemLocalSubnetSource : ILocalSubnetSource
         Select(NetworkInterface.GetAllNetworkInterfaces().Select(Describe));
 
     /// <summary>
+    /// The IPv4 addresses of this computer, on every adapter: the network checks never probe them,
+    /// and list them as this computer.
+    /// </summary>
+    /// <returns>The addresses; it reads the configuration of the adapters and sends nothing.</returns>
+    public static IReadOnlyCollection<IPAddress> GetOwnAddresses() =>
+        [.. NetworkInterface.GetAllNetworkInterfaces()
+            .SelectMany(a => a.GetIPProperties().UnicastAddresses)
+            .Select(u => u.Address)
+            .Where(a => a.AddressFamily == AddressFamily.InterNetwork)
+            .Distinct()];
+
+    /// <summary>
     /// Keeps the IPv4 networks of the adapters that are up and are neither loopback, tunnel nor
     /// point-to-point. An address with a prefix of 0 is ignored: some systems report 0 when the
     /// prefix is unknown, and a <c>/0</c> network would make every private range look local.

@@ -56,6 +56,7 @@ Already moved (11/12/2026): Wi-Fi and Bluetooth (the whole v0.3). If still late,
 - [ ] v0.2 network: content fixed by [ADR-009](decisions/ADR-009-local-network-scope-and-v0.2-content.md) (09/12/2026); CVE matching (NVD by CPE, KEV, EPSS) moved to v1.0
   - [x] `LocalNetworkScopeGuard`: private range, at most /22, inside the network of an adapter that is up (09/12/2026)
   - [x] CLI `scan --network [range]` and `--yes`: guard wired in, adapter shown and confirmed, VPN warning, overlapping ranges merged, at most 1024 addresses per run (11/12/2026)
-  - [ ] discovery (TCP connect, ARP, SSDP, mDNS), ports, services, UPnP IGD
+  - [x] discovery: TCP connect + ARP table, `NET-DISC-001` (11/12/2026)
+  - [ ] discovery: maker (OUI) and names (SSDP, mDNS); ports, services, UPnP IGD
 - [ ] ~~v0.3 wireless~~ moved to v1.1 (11/12/2026)
 - [ ] v1.0 public (by 15/12/2026)

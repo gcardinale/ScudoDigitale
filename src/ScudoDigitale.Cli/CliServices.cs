@@ -41,6 +41,6 @@ internal sealed record CliServices(
     ILocalSubnetSource? LocalNetworks = null,
     Func<IReadOnlyList<ICheck>>? CreateNetworkChecks = null)
 {
-    /// <summary>The real email and website checks, the system clock and the user name of this computer.</summary>
-    public static CliServices Default { get; } = new(EmailChecks.Create, WebChecks.Create, WebChecks.SystemProxyFor, () => DateTimeOffset.Now, () => Environment.UserName);
+    /// <summary>The real email, website and local network checks, the system clock and the user name of this computer.</summary>
+    public static CliServices Default { get; } = new(EmailChecks.Create, WebChecks.Create, WebChecks.SystemProxyFor, () => DateTimeOffset.Now, () => Environment.UserName, CreateNetworkChecks: () => NetworkChecks.Create());
 }

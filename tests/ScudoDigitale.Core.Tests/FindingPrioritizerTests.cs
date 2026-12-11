@@ -127,6 +127,17 @@ public class FindingPrioritizerTests
     }
 
     [Fact]
+    public void Prioritize_WhenTargetsAreIpv4Addresses_ShouldOrderThemByNumber()
+    {
+        string[] targets = ["192.168.0.10", "192.168.0.2", "10.0.0.1", "192.168.0.250", "192.168.0.9", "example.com", "1.2.3"];
+
+        var sorted = FindingPrioritizer.Prioritize(targets.Select(t => new Finding("NET-DISC-001", CheckArea.Network, "Device", Severity.Info, Confidence.Certain, t)));
+
+        // Only two addresses written in full are compared by number; "1.2.3" stays text.
+        Assert.Equal(["10.0.0.1", "192.168.0.2", "192.168.0.9", "192.168.0.10", "192.168.0.250", "1.2.3", "example.com"], sorted.Select(p => p.Finding.Target));
+    }
+
+    [Fact]
     public void Prioritize_WhenEverythingElseTies_ShouldOrderByIdThenTargetForARepeatableResult()
     {
         var b2 = Make.Finding("MAIL-SPF-002", target: "b.com");

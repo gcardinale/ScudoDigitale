@@ -1,0 +1,42 @@
+// ╔═══════════════════════════════════════════════════════════════╗
+// ║   ███████╗ ██████╗██╗   ██╗██████╗  ██████╗                   ║
+// ║   ██╔════╝██╔════╝██║   ██║██╔══██╗██╔═══██╗                  ║
+// ║   ███████╗██║     ██║   ██║██║  ██║██║   ██║                  ║
+// ║   ╚════██║██║     ██║   ██║██║  ██║██║   ██║                  ║
+// ║   ███████║╚██████╗╚██████╔╝██████╔╝╚██████╔╝  D I G I T A L E ║
+// ║   ╚══════╝ ╚═════╝ ╚═════╝ ╚═════╝  ╚═════╝                   ║
+// ║   Security check: network, Wi-Fi, websites, email, Bluetooth, ║
+// ║   GDPR and NIS2.   © 2026 Gaetano Cardinale — gcardinale.it   ║
+// ╠═══════════════════════════════════════════════════════════════╣
+// ║ SPDX-License-Identifier: AGPL-3.0-or-later                    ║
+// ║ Attribution required (AGPL sec. 7(b)): see NOTICE file        ║
+// ╚═══════════════════════════════════════════════════════════════╝
+
+using ScudoDigitale.Core;
+
+namespace ScudoDigitale.Checks.Network;
+
+/// <summary>
+/// Entry point of the local network area. The checks are active: the engine runs them only on a
+/// network that <see cref="LocalNetworkScopeGuard"/> allows.
+/// </summary>
+public static class NetworkChecks
+{
+    /// <summary>
+    /// Creates the network checks. The checks of one call share their sweeps, so create a new set
+    /// for every run: a set reused later would repeat the devices of the first run.
+    /// </summary>
+    /// <param name="options">Port, timeouts and concurrency; defaults when <see langword="null"/>.</param>
+    /// <returns>The checks, in report order.</returns>
+    public static IReadOnlyList<ICheck> Create(NetworkCheckOptions? options = null) =>
+        Create(new SystemNeighborSource(), new TcpConnectProber(), SystemLocalSubnetSource.GetOwnAddresses, options ?? new NetworkCheckOptions());
+
+    /// <summary>Creates the network checks on given sources.</summary>
+    /// <param name="neighbors">Reads the ARP table.</param>
+    /// <param name="prober">Sends the connection attempts.</param>
+    /// <param name="ownAddresses">The addresses of this computer.</param>
+    /// <param name="options">Port, timeouts and concurrency.</param>
+    /// <returns>The checks, in report order.</returns>
+    internal static IReadOnlyList<ICheck> Create(INeighborSource neighbors, ITcpProber prober, Func<IReadOnlyCollection<System.Net.IPAddress>> ownAddresses, NetworkCheckOptions options) =>
+        [new DeviceDiscoveryCheck(new NetworkInspector(neighbors, prober, ownAddresses, options))];
+}

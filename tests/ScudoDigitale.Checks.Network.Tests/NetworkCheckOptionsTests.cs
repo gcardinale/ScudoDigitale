@@ -1,0 +1,78 @@
+// ╔═══════════════════════════════════════════════════════════════╗
+// ║   ███████╗ ██████╗██╗   ██╗██████╗  ██████╗                   ║
+// ║   ██╔════╝██╔════╝██║   ██║██╔══██╗██╔═══██╗                  ║
+// ║   ███████╗██║     ██║   ██║██║  ██║██║   ██║                  ║
+// ║   ╚════██║██║     ██║   ██║██║  ██║██║   ██║                  ║
+// ║   ███████║╚██████╗╚██████╔╝██████╔╝╚██████╔╝  D I G I T A L E ║
+// ║   ╚══════╝ ╚═════╝ ╚═════╝ ╚═════╝  ╚═════╝                   ║
+// ║   Security check: network, Wi-Fi, websites, email, Bluetooth, ║
+// ║   GDPR and NIS2.   © 2026 Gaetano Cardinale — gcardinale.it   ║
+// ╠═══════════════════════════════════════════════════════════════╣
+// ║ SPDX-License-Identifier: AGPL-3.0-or-later                    ║
+// ║ Attribution required (AGPL sec. 7(b)): see NOTICE file        ║
+// ╚═══════════════════════════════════════════════════════════════╝
+
+namespace ScudoDigitale.Checks.Network.Tests;
+
+public sealed class NetworkCheckOptionsTests
+{
+    [Fact]
+    public void Defaults_WhenNothingIsSet_ShouldBeCautious()
+    {
+        var options = new NetworkCheckOptions();
+
+        Assert.Equal(80, options.DiscoveryPort);
+        Assert.Equal(TimeSpan.FromMilliseconds(500), options.ConnectTimeout);
+        Assert.Equal(64, options.MaxConcurrentConnections);
+        Assert.Equal(TimeSpan.FromSeconds(1), options.SettleDelay);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(65535)]
+    public void DiscoveryPort_WhenInRange_ShouldBeKept(int port) =>
+        Assert.Equal(port, new NetworkCheckOptions { DiscoveryPort = port }.DiscoveryPort);
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(65536)]
+    public void DiscoveryPort_WhenOutOfRange_ShouldThrow(int port) =>
+        Assert.Throws<ArgumentOutOfRangeException>(() => new NetworkCheckOptions { DiscoveryPort = port });
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(10_000)]
+    public void ConnectTimeout_WhenInRange_ShouldBeKept(int milliseconds) =>
+        Assert.Equal(TimeSpan.FromMilliseconds(milliseconds), new NetworkCheckOptions { ConnectTimeout = TimeSpan.FromMilliseconds(milliseconds) }.ConnectTimeout);
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(10_001)]
+    public void ConnectTimeout_WhenOutOfRange_ShouldThrow(int milliseconds) =>
+        Assert.Throws<ArgumentOutOfRangeException>(() => new NetworkCheckOptions { ConnectTimeout = TimeSpan.FromMilliseconds(milliseconds) });
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(256)]
+    public void MaxConcurrentConnections_WhenInRange_ShouldBeKept(int value) =>
+        Assert.Equal(value, new NetworkCheckOptions { MaxConcurrentConnections = value }.MaxConcurrentConnections);
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(257)]
+    public void MaxConcurrentConnections_WhenOutOfRange_ShouldThrow(int value) =>
+        Assert.Throws<ArgumentOutOfRangeException>(() => new NetworkCheckOptions { MaxConcurrentConnections = value });
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(10_000)]
+    public void SettleDelay_WhenInRange_ShouldBeKept(int milliseconds) =>
+        Assert.Equal(TimeSpan.FromMilliseconds(milliseconds), new NetworkCheckOptions { SettleDelay = TimeSpan.FromMilliseconds(milliseconds) }.SettleDelay);
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(10_001)]
+    public void SettleDelay_WhenOutOfRange_ShouldThrow(int milliseconds) =>
+        Assert.Throws<ArgumentOutOfRangeException>(() => new NetworkCheckOptions { SettleDelay = TimeSpan.FromMilliseconds(milliseconds) });
+}

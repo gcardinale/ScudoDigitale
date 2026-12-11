@@ -100,7 +100,49 @@ public sealed class Ipv4RangeTests
     public void Contains_WhenOtherIsNull_ShouldThrow()
     {
         Assert.True(Ipv4Range.TryParse("10.0.0.0/8", out var range));
-        Assert.Throws<ArgumentNullException>(() => range.Contains(null!));
+        Assert.Throws<ArgumentNullException>(() => range.Contains((Ipv4Range)null!));
+        Assert.Throws<ArgumentNullException>(() => range.Contains((IPAddress)null!));
+    }
+
+    [Theory]
+    [InlineData("192.168.0.0/24", "192.168.0.0", true)]
+    [InlineData("192.168.0.0/24", "192.168.0.255", true)]
+    [InlineData("192.168.0.0/24", "192.168.1.0", false)]
+    [InlineData("192.168.0.0/24", "192.167.255.255", false)]
+    [InlineData("10.10.100.12/32", "10.10.100.12", true)]
+    [InlineData("10.10.100.12/32", "10.10.100.13", false)]
+    [InlineData("192.168.0.0/24", "::ffff:192.168.0.5", false)]
+    [InlineData("192.168.0.0/24", "fe80::1", false)]
+    [InlineData("192.168.0.0/24", "c0a8:5::", false)]
+    public void Contains_WhenGivenAnAddress_ShouldTellWhetherItIsInTheRange(string range, string address, bool expected)
+    {
+        Assert.True(Ipv4Range.TryParse(range, out var parsed));
+
+        Assert.Equal(expected, parsed.Contains(IPAddress.Parse(address)));
+    }
+
+    [Theory]
+    [InlineData("192.168.0.0/30", "192.168.0.1,192.168.0.2")]
+    [InlineData("192.168.0.4/31", "192.168.0.4,192.168.0.5")]
+    [InlineData("10.10.100.12/32", "10.10.100.12")]
+    [InlineData("192.168.0.0/29", "192.168.0.1,192.168.0.2,192.168.0.3,192.168.0.4,192.168.0.5,192.168.0.6")]
+    public void HostAddresses_WhenAsked_ShouldLeaveOutNetworkAndBroadcastExceptOnPointToPointLinks(string range, string expected)
+    {
+        Assert.True(Ipv4Range.TryParse(range, out var parsed));
+
+        Assert.Equal(expected, string.Join(',', parsed.HostAddresses()));
+    }
+
+    [Fact]
+    public void HostAddresses_WhenTheRangeIsTheWholeTopOfTheSpace_ShouldStopAtItsLastHost()
+    {
+        Assert.True(Ipv4Range.TryParse("255.255.255.252/30", out var top));
+        Assert.True(Ipv4Range.TryParse("192.168.4.0/22", out var large));
+
+        Assert.Equal("255.255.255.253,255.255.255.254", string.Join(',', top.HostAddresses()));
+        Assert.Equal(1022, large.HostAddresses().Count());
+        Assert.Equal("192.168.4.1", large.HostAddresses().First().ToString());
+        Assert.Equal("192.168.7.254", large.HostAddresses().Last().ToString());
     }
 
     [Theory]

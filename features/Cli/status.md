@@ -2,7 +2,7 @@
 
 - **Content:** scan, db update, report commands
 - **Release:** v0.1
-- **Status:** 🟡 `scan --mail` (19/11/2026), `scan --web` (21/11/2026), `scan --report` and the questionnaires (25/11/2026), `scan --network` (11/12/2026, no network check yet) working; `db update`, `report diff` to do
+- **Status:** 🟡 `scan --mail` (19/11/2026), `scan --web` (21/11/2026), `scan --report` and the questionnaires (25/11/2026), `scan --network` (11/12/2026, with device discovery `NET-DISC-001`) working; `db update`, `report diff` to do
 - **Test coverage:** 100% lines (403/403), 97.4% branches (184/189) — 75 tests
 
 ## Done

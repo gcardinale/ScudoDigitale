@@ -62,8 +62,8 @@ public static class FindingPrioritizer
 
     /// <summary>
     /// Pairs each finding with its effective severity and sorts them, most urgent first: KEV, then
-    /// effective severity, then EPSS (missing last), then confidence, then id and target so the order
-    /// is always the same. The findings are not modified: prioritizing again gives the same result.
+    /// effective severity, then EPSS (missing last), then confidence, then id and target (IPv4 addresses by number) so
+    /// the order is always the same. The findings are not modified: prioritizing again gives the same result.
     /// </summary>
     /// <param name="findings">The findings to prioritize.</param>
     /// <returns>A new sorted list.</returns>
@@ -84,7 +84,40 @@ public static class FindingPrioritizer
             .ThenByDescending(p => p.Finding.Epss ?? -1.0)
             .ThenByDescending(p => p.Finding.Confidence)
             .ThenBy(p => p.Finding.Id, StringComparer.Ordinal)
-            .ThenBy(p => p.Finding.Target, StringComparer.Ordinal)
+            .ThenBy(p => p.Finding.Target, TargetComparer.Instance)
             .ToArray();
+    }
+
+    /// <summary>
+    /// Orders IPv4 addresses by number, so that <c>192.168.0.2</c> comes before <c>192.168.0.10</c>,
+    /// before every other target, which is ordered as text. Putting the addresses first keeps the
+    /// order consistent when addresses and names are mixed.
+    /// </summary>
+    private sealed class TargetComparer : IComparer<string>
+    {
+        public static readonly TargetComparer Instance = new();
+
+        public int Compare(string? x, string? y) => (IsIpv4(x, out var a), IsIpv4(y, out var b)) switch
+        {
+            (true, true) => a.CompareTo(b),
+            (true, false) => -1,
+            (false, true) => 1,
+            _ => StringComparer.Ordinal.Compare(x, y),
+        };
+
+        private static bool IsIpv4(string? text, out uint value)
+        {
+            value = 0;
+            if (!System.Net.IPAddress.TryParse(text, out var address)
+                || address.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork
+                || address.ToString() != text)
+            {
+                return false;
+            }
+
+            var bytes = address.GetAddressBytes();
+            value = ((uint)bytes[0] << 24) | ((uint)bytes[1] << 16) | ((uint)bytes[2] << 8) | bytes[3];
+            return true;
+        }
     }
 }

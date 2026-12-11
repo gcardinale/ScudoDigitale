@@ -105,9 +105,7 @@ public sealed partial record Ipv4Range
 
         ArgumentOutOfRangeException.ThrowIfNegative(prefixLength);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(prefixLength, 32);
-        var bytes = address.GetAddressBytes();
-        var value = ((uint)bytes[0] << 24) | ((uint)bytes[1] << 16) | ((uint)bytes[2] << 8) | bytes[3];
-        return new Ipv4Range(value & Mask(prefixLength), prefixLength);
+        return new Ipv4Range(ToNumber(address) & Mask(prefixLength), prefixLength);
     }
 
     /// <summary>Whether every address of <paramref name="other"/> is also in this range.</summary>
@@ -118,6 +116,41 @@ public sealed partial record Ipv4Range
     {
         ArgumentNullException.ThrowIfNull(other);
         return other.PrefixLength >= PrefixLength && (other.Network & Mask(PrefixLength)) == Network;
+    }
+
+    /// <summary>Whether an IPv4 address belongs to this range.</summary>
+    /// <param name="address">The address to test.</param>
+    /// <returns><see langword="true"/> for an IPv4 address inside the range; <see langword="false"/> for any other address.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="address"/> is <see langword="null"/>.</exception>
+    public bool Contains(IPAddress address)
+    {
+        ArgumentNullException.ThrowIfNull(address);
+        return address.AddressFamily == AddressFamily.InterNetwork && (ToNumber(address) & Mask(PrefixLength)) == Network;
+    }
+
+    /// <summary>
+    /// The addresses a device can have in this range, in order: every address except the network
+    /// and broadcast addresses, which are kept only in a <c>/31</c> or <c>/32</c> where they are the
+    /// only ones (RFC 3021).
+    /// </summary>
+    /// <returns>The host addresses.</returns>
+    public IEnumerable<IPAddress> HostAddresses()
+    {
+        var first = PrefixLength >= 31 ? Network : Network + 1;
+        var last = PrefixLength >= 31 ? Network + (uint)(AddressCount - 1) : Network + (uint)(AddressCount - 2);
+        for (var value = (ulong)first; value <= last; value++)
+        {
+            yield return new IPAddress([(byte)(value >> 24), (byte)(value >> 16), (byte)(value >> 8), (byte)value]);
+        }
+    }
+
+    /// <summary>The address as a 32-bit number, most significant octet first, for sorting.</summary>
+    /// <param name="address">An IPv4 address.</param>
+    /// <returns>The number.</returns>
+    internal static uint ToNumber(IPAddress address)
+    {
+        var bytes = address.GetAddressBytes();
+        return ((uint)bytes[0] << 24) | ((uint)bytes[1] << 16) | ((uint)bytes[2] << 8) | bytes[3];
     }
 
     /// <summary>

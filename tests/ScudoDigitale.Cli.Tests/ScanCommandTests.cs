@@ -367,7 +367,7 @@ public sealed class ScanCommandTests
     }
 
     [Fact]
-    public void Default_WhenUsed_ShouldBuildTheRealEmailChecksAndReadClockAndUser()
+    public void Default_WhenUsed_ShouldBuildTheRealChecksAndReadClockAndUser()
     {
         var services = CliServices.Default;
 
@@ -379,9 +379,10 @@ public sealed class ScanCommandTests
         Assert.InRange(services.Now(), DateTimeOffset.Now.AddMinutes(-1), DateTimeOffset.Now.AddMinutes(1));
         Assert.Equal(Environment.UserName, services.DefaultOperator());
 
-        // Null means the real adapters, read only when --network is given; no network check exists yet.
+        // Null means the real adapters, read only when --network is given. Building the network
+        // checks sends nothing: only running them on a confirmed network does.
         Assert.Null(services.LocalNetworks);
-        Assert.Null(services.CreateNetworkChecks);
+        Assert.Equal(["NET-DISC-001"], services.CreateNetworkChecks!().Select(c => c.Id));
     }
 
     [Theory]

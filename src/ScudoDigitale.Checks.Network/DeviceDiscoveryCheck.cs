@@ -1,0 +1,103 @@
+// ╔═══════════════════════════════════════════════════════════════╗
+// ║   ███████╗ ██████╗██╗   ██╗██████╗  ██████╗                   ║
+// ║   ██╔════╝██╔════╝██║   ██║██╔══██╗██╔═══██╗                  ║
+// ║   ███████╗██║     ██║   ██║██║  ██║██║   ██║                  ║
+// ║   ╚════██║██║     ██║   ██║██║  ██║██║   ██║                  ║
+// ║   ███████║╚██████╗╚██████╔╝██████╔╝╚██████╔╝  D I G I T A L E ║
+// ║   ╚══════╝ ╚═════╝ ╚═════╝ ╚═════╝  ╚═════╝                   ║
+// ║   Security check: network, Wi-Fi, websites, email, Bluetooth, ║
+// ║   GDPR and NIS2.   © 2026 Gaetano Cardinale — gcardinale.it   ║
+// ╠═══════════════════════════════════════════════════════════════╣
+// ║ SPDX-License-Identifier: AGPL-3.0-or-later                    ║
+// ║ Attribution required (AGPL sec. 7(b)): see NOTICE file        ║
+// ╚═══════════════════════════════════════════════════════════════╝
+
+using System.Globalization;
+using ScudoDigitale.Checks.Network.Resources;
+using ScudoDigitale.Core;
+
+namespace ScudoDigitale.Checks.Network;
+
+/// <summary>
+/// <c>NET-DISC-001</c>: lists the devices on the local network, so that the owner can spot the ones
+/// they do not recognize. It is active: it runs only on a network the scope guard allows.
+/// </summary>
+internal sealed class DeviceDiscoveryCheck : ICheck
+{
+    /// <summary>The id of the check.</summary>
+    public const string CheckId = "NET-DISC-001";
+
+    private readonly NetworkInspector inspector;
+
+    /// <summary>Creates the check.</summary>
+    /// <param name="inspector">Shared sweeps of the run.</param>
+    public DeviceDiscoveryCheck(NetworkInspector inspector) => this.inspector = inspector;
+
+    /// <inheritdoc />
+    public string Id => CheckId;
+
+    /// <inheritdoc />
+    public string Title => Strings.DiscoveryTitle;
+
+    /// <inheritdoc />
+    public CheckArea Area => CheckArea.Network;
+
+    /// <inheritdoc />
+    public TargetKind AppliesTo => TargetKind.Network;
+
+    /// <inheritdoc />
+    public ScopeRequirement Scope => ScopeRequirement.ActiveOwnedOnly;
+
+    /// <inheritdoc />
+    public async Task<CheckResult> RunAsync(CheckContext context, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        if (context.Target.Kind != TargetKind.Network || !Ipv4Range.TryParse(context.Target.Value, out var range))
+        {
+            return new CheckResult.Failed(Format(Strings.InvalidNetwork, context.Target.Value));
+        }
+
+        var sweep = await inspector.SweepAsync(range, cancellationToken).ConfigureAwait(false);
+        var port = inspector.Options.DiscoveryPort;
+        if (sweep.TableError is not null && sweep.Devices.All(d => d.IsThisComputer))
+        {
+            return new CheckResult.Failed(Format(Strings.NothingFoundTableNotRead, sweep.TableError, port));
+        }
+
+        var findings = sweep.Devices.Select(d => Describe(d, port)).ToList();
+        if (sweep.TableError is not null)
+        {
+            findings.Insert(0, new Finding(CheckId, CheckArea.Network, Strings.PartialListTitle, Severity.Info, Confidence.Certain, range.ToString())
+            {
+                Evidence = Format(Strings.PartialListEvidence, sweep.TableError, port),
+            });
+        }
+
+        return new CheckResult.Executed(findings);
+    }
+
+    private static Finding Describe(Device device, int port)
+    {
+        var address = device.Address.ToString();
+        if (device.IsThisComputer)
+        {
+            return new Finding(CheckId, CheckArea.Network, Format(Strings.ThisComputerTitle, address), Severity.Info, Confidence.Certain, address)
+            {
+                Evidence = Strings.EvidenceThisComputer,
+            };
+        }
+
+        var mac = device.Mac is null
+            ? Strings.EvidenceNoMac
+            : Format(NeighborTable.IsRandomized(device.Mac) ? Strings.EvidenceMacRandomized : Strings.EvidenceMac, NeighborTable.Format(device.Mac));
+        var answer = Format(device.Answered ? Strings.EvidenceAnswered : Strings.EvidenceSilent, port);
+        return new Finding(CheckId, CheckArea.Network, Format(Strings.DeviceTitle, address), Severity.Info, Confidence.Certain, address)
+        {
+            Evidence = $"{mac} {answer}",
+            Fix = Strings.DeviceFix,
+        };
+    }
+
+    private static string Format(string format, params object?[] arguments) =>
+        string.Format(CultureInfo.CurrentCulture, format, arguments);
+}
