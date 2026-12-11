@@ -28,15 +28,21 @@ internal sealed class DeviceDiscoveryCheck : ICheck
     public const string CheckId = "NET-DISC-001";
 
     private readonly NetworkInspector inspector;
+    /// <summary>The age after which the list of makers is reported as out of date.</summary>
+    public static readonly TimeSpan MakersOutdatedAfter = TimeSpan.FromDays(180);
+
     private readonly VendorDirectory? vendors;
+    private readonly Func<DateTimeOffset> now;
 
     /// <summary>Creates the check.</summary>
     /// <param name="inspector">Shared sweeps of the run.</param>
     /// <param name="vendors">The makers of the devices; <see langword="null"/> when the list has not been downloaded.</param>
-    public DeviceDiscoveryCheck(NetworkInspector inspector, VendorDirectory? vendors = null)
+    /// <param name="now">The clock that tells the age of the list; the system clock when <see langword="null"/>.</param>
+    public DeviceDiscoveryCheck(NetworkInspector inspector, VendorDirectory? vendors = null, Func<DateTimeOffset>? now = null)
     {
         this.inspector = inspector;
         this.vendors = vendors;
+        this.now = now ?? (() => DateTimeOffset.Now);
     }
 
     /// <inheritdoc />
@@ -91,13 +97,25 @@ internal sealed class DeviceDiscoveryCheck : ICheck
             findings.Add(Partial(range, Format(Strings.SomeBlockedEvidence, sweep.Blocked, sweep.Attempts)));
         }
 
-        if (vendors is null && sweep.Devices.Any(d => d.Mac is { } mac && !NeighborTable.IsRandomized(mac)))
+        if (sweep.Devices.Any(d => d.Mac is { } mac && !NeighborTable.IsRandomized(mac)))
         {
-            findings.Add(new Finding(CheckId, CheckArea.Network, Strings.MakersMissingTitle, Severity.Info, Confidence.Certain, range.ToString())
+            var age = now() - vendors?.DownloadedAt;
+            if (vendors is null)
             {
-                Evidence = Strings.MakersMissingEvidence,
-                Fix = Strings.MakersMissingFix,
-            });
+                findings.Add(new Finding(CheckId, CheckArea.Network, Strings.MakersMissingTitle, Severity.Info, Confidence.Certain, range.ToString())
+                {
+                    Evidence = Strings.MakersMissingEvidence,
+                    Fix = Strings.MakersMissingFix,
+                });
+            }
+            else if (age > MakersOutdatedAfter)
+            {
+                findings.Add(new Finding(CheckId, CheckArea.Network, Strings.MakersOutdatedTitle, Severity.Info, Confidence.Certain, range.ToString())
+                {
+                    Evidence = Format(Strings.MakersOutdatedEvidence, vendors.DownloadedAt.ToLocalTime(), (int)age.Value.TotalDays),
+                    Fix = Strings.MakersOutdatedFix,
+                });
+            }
         }
 
         findings.AddRange(sweep.Devices.Select(d => Describe(d, port)));

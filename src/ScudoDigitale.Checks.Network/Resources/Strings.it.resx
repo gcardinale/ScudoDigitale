@@ -110,7 +110,7 @@
     <value>nessuna risposta in tempo</value>
   </data>
   <data name="VendorListUnreadable" xml:space="preserve">
-    <value>{0} è stato scaricato ma non contiene produttori nel formato atteso: l'IEEE potrebbe averlo cambiato. L'elenco dei produttori precedente, se c'è, resta in uso.</value>
+    <value>{0} è stato scaricato ma contiene solo {1} produttori nel formato atteso, meno di {2}: il download potrebbe essere incompleto o l'IEEE potrebbe aver cambiato il formato. L'elenco dei produttori precedente, se c'è, resta in uso.</value>
   </data>
   <data name="EvidenceMacMaker" xml:space="preserve">
     <value>Indirizzo fisico {0} (produttore: {1}).</value>
@@ -123,5 +123,20 @@
   </data>
   <data name="MakersMissingFix" xml:space="preserve">
     <value>Esegui una volta "scudo db update": scarica dall'IEEE l'elenco dei produttori (circa 6 MB) e lo tiene su questo computer. Le scansioni non si collegano mai all'IEEE.</value>
+  </data>
+  <data name="VendorListMoved" xml:space="preserve">
+    <value>{0} è stato spostato su {1}. Il programma non lo segue, per collegarsi solo all'indirizzo dell'IEEE che dichiara: una versione più recente di Scudo Digitale conoscerà quello nuovo. L'elenco dei produttori precedente, se c'è, resta in uso.</value>
+  </data>
+  <data name="VendorListTooLarge" xml:space="preserve">
+    <value>{0} supera {1} MB, molto più di un elenco di produttori: non è stato salvato. L'elenco dei produttori precedente, se c'è, resta in uso.</value>
+  </data>
+  <data name="MakersOutdatedTitle" xml:space="preserve">
+    <value>Elenco dei produttori non aggiornato</value>
+  </data>
+  <data name="MakersOutdatedEvidence" xml:space="preserve">
+    <value>L'elenco dei produttori è stato scaricato il {0:d}, {1} giorni fa: i dispositivi messi in vendita dopo sono indicati senza produttore.</value>
+  </data>
+  <data name="MakersOutdatedFix" xml:space="preserve">
+    <value>Esegui "scudo db update" per scaricarlo di nuovo. Le scansioni non si collegano mai all'IEEE.</value>
   </data>
 </root>

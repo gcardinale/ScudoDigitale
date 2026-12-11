@@ -45,7 +45,7 @@ public sealed class DbCommandTests : IDisposable
         var path = Path.Combine(folder, VendorDirectory.FileName);
         Assert.Equal(0, exitCode);
         Assert.Empty(error);
-        Assert.Equal($"Scaricamento dall'IEEE dell'elenco dei produttori dei dispositivi di rete…{Environment.NewLine}Elenco dei produttori aggiornato: 3 prefissi, salvati in {path}.{Environment.NewLine}", output);
+        Assert.Equal($"Scaricamento dall'IEEE dell'elenco dei produttori dei dispositivi di rete…{Environment.NewLine}Elenco dei produttori aggiornato: 26000 prefissi, salvati in {path}.{Environment.NewLine}", output);
         Assert.Equal(Now, VendorDirectory.Load(path)!.DownloadedAt);
         Assert.Equal(3, handler.Requests);
     }
@@ -102,6 +102,14 @@ public sealed class DbCommandTests : IDisposable
         Assert.Contains($"ScudoDigitale/{ProgramVersion.Current}; +{Attribution.Website}", http.DefaultRequestHeaders.UserAgent.ToString(), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void CreateHandler_WhenBuilt_ShouldFollowNoRedirection()
+    {
+        using var handler = DbCommand.CreateHandler();
+
+        Assert.False(handler.AllowAutoRedirect);
+    }
+
     private async Task<(int ExitCode, string Output, string Error)> RunAsync(Lists handler, params string[] args)
     {
         using var output = new StringWriter(CultureInfo.InvariantCulture);
@@ -125,9 +133,9 @@ public sealed class DbCommandTests : IDisposable
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
             }
 
-            var digits = VendorRegistry.Sources.Single(s => s.Address == request.RequestUri).Digits;
-            var prefix = new string('A', digits);
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent($"Registry,Assignment,Organization Name,Organization Address\nX,{prefix},Maker {digits},x\n") });
+            var (_, digits, minimum) = VendorRegistry.Sources.Single(s => s.Address == request.RequestUri);
+            var rows = Enumerable.Range(0, minimum).Select(i => $"X,{i.ToString($"X{digits}", CultureInfo.InvariantCulture)},Maker {i},x");
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(string.Join('\n', ["Registry,Assignment,Organization Name,Organization Address", .. rows])) });
         }
     }
 

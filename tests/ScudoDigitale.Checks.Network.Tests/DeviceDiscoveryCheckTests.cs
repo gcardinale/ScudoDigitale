@@ -271,7 +271,7 @@ public sealed class DeviceDiscoveryCheckTests
         using var folder = new TemporaryFolder();
         var vendors = VendorDirectoryTests.Saved(folder, new VendorEntry("081605", "Vodafone Italia S.p.A."));
         var neighbors = new FakeNeighbors(("192.168.0.1", "08-16-05-25-44-70"), ("192.168.0.9", "00-20-6b-4b-5d-ab"), ("192.168.0.8", "0a-16-05-00-00-01"));
-        var check = Assert.Single(NetworkChecks.Create(neighbors, new FakeProber(), () => [], Fast, vendors));
+        var check = Assert.Single(NetworkChecks.Create(neighbors, new FakeProber(), () => [], Fast, vendors, () => vendors.DownloadedAt));
 
         using var culture = new UiCulture("it-IT");
         var result = Assert.IsType<CheckResult.Executed>(await check.RunAsync(Context("192.168.0.0/24"), TestContext.Current.CancellationToken));
@@ -295,6 +295,39 @@ public sealed class DeviceDiscoveryCheckTests
         Assert.Equal("192.168.0.0/24", ordered[0].Target);
         Assert.StartsWith("Run \"scudo db update\" once", ordered[0].Fix, StringComparison.Ordinal);
         Assert.Equal(3, ordered.Length);
+    }
+
+    [Theory]
+    [InlineData(180, false)]
+    [InlineData(181, true)]
+    public async Task RunAsync_WhenTheListOfMakersIsOld_ShouldSaySoAndHowOld(int days, bool outdated)
+    {
+        var neighbors = new FakeNeighbors(("192.168.0.1", "08-16-05-25-44-70"));
+        var downloaded = NoKnownMaker.DownloadedAt;
+        var check = Assert.Single(NetworkChecks.Create(neighbors, new FakeProber(), () => [], Fast, NoKnownMaker, () => downloaded.AddDays(days)));
+
+        using var culture = new UiCulture("en-US");
+        var result = Assert.IsType<CheckResult.Executed>(await check.RunAsync(Context("192.168.0.0/24"), TestContext.Current.CancellationToken));
+
+        var old = result.Findings.SingleOrDefault(f => f.Target == "192.168.0.0/24");
+        Assert.Equal(outdated, old is not null);
+        if (old is not null)
+        {
+            Assert.Equal("List of makers out of date", old.Title);
+            Assert.Equal($"The list of makers was downloaded on {downloaded.ToLocalTime():d}, {days} days ago: devices put on sale since then are shown without their maker.", old.Evidence);
+            Assert.StartsWith("Run \"scudo db update\" to download it again.", old.Fix, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public async Task RunAsync_WhenTheOldListHasNoDeviceToName_ShouldNotSayItIsOld()
+    {
+        var neighbors = new FakeNeighbors(("192.168.0.8", "0a-16-05-00-00-01"));
+        var check = Assert.Single(NetworkChecks.Create(neighbors, new FakeProber(), () => [], Fast, NoKnownMaker, () => NoKnownMaker.DownloadedAt.AddYears(2)));
+
+        var result = Assert.IsType<CheckResult.Executed>(await check.RunAsync(Context("192.168.0.0/24"), TestContext.Current.CancellationToken));
+
+        Assert.DoesNotContain(result.Findings, f => f.Target == "192.168.0.0/24");
     }
 
     [Theory]
@@ -416,7 +449,7 @@ public sealed class DeviceDiscoveryCheckTests
     private static readonly VendorDirectory NoKnownMaker = LoadNoKnownMaker();
 
     private static ICheck Single(FakeNeighbors neighbors, FakeProber prober, string[]? own = null, NetworkCheckOptions? options = null, bool withoutMakers = false) =>
-        Assert.Single(NetworkChecks.Create(neighbors, prober, () => [.. (own ?? []).Select(IPAddress.Parse)], options ?? Fast, withoutMakers ? null : NoKnownMaker));
+        Assert.Single(NetworkChecks.Create(neighbors, prober, () => [.. (own ?? []).Select(IPAddress.Parse)], options ?? Fast, withoutMakers ? null : NoKnownMaker, () => NoKnownMaker.DownloadedAt.AddDays(1)));
 
     private static VendorDirectory LoadNoKnownMaker()
     {

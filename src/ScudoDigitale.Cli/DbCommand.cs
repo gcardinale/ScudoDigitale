@@ -40,14 +40,21 @@ internal static class DbCommand
         return new Command("db", Strings.DbDescription) { update };
     }
 
-    /// <summary>The client of the real downloads: it says who is downloading, and gives up after two minutes.</summary>
+    /// <summary>
+    /// The client of the real downloads: it says who is downloading, gives up after two minutes
+    /// per list and follows no redirection, so that it contacts only the declared IEEE addresses.
+    /// </summary>
     /// <returns>A new client.</returns>
     internal static HttpClient CreateClient()
     {
-        var http = new HttpClient { Timeout = TimeSpan.FromMinutes(2) };
+        var http = new HttpClient(CreateHandler()) { Timeout = TimeSpan.FromMinutes(2) };
         http.DefaultRequestHeaders.UserAgent.ParseAdd($"Mozilla/5.0 (compatible; ScudoDigitale/{ProgramVersion.Current}; +{Attribution.Website})");
         return http;
     }
+
+    /// <summary>The connection handler of <see cref="CreateClient"/>.</summary>
+    /// <returns>A handler that follows no redirection.</returns>
+    internal static SocketsHttpHandler CreateHandler() => new() { AllowAutoRedirect = false };
 
     private static async Task<int> UpdateAsync(InvocationConfiguration console, CliServices services, CancellationToken cancellationToken)
     {

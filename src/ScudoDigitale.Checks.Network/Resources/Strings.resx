@@ -110,7 +110,7 @@
     <value>no answer in time</value>
   </data>
   <data name="VendorListUnreadable" xml:space="preserve">
-    <value>{0} was downloaded but holds no maker in the expected format: the IEEE may have changed it. The previous list of makers, if any, is kept.</value>
+    <value>{0} was downloaded but holds only {1} makers in the expected format, fewer than {2}: the download may be incomplete or the IEEE may have changed the format. The previous list of makers, if any, is kept.</value>
   </data>
   <data name="EvidenceMacMaker" xml:space="preserve">
     <value>Hardware address {0} (maker: {1}).</value>
@@ -123,5 +123,20 @@
   </data>
   <data name="MakersMissingFix" xml:space="preserve">
     <value>Run "scudo db update" once: it downloads the list of makers from the IEEE (about 6 MB) and keeps it on this computer. The scans never connect to the IEEE.</value>
+  </data>
+  <data name="VendorListMoved" xml:space="preserve">
+    <value>{0} has moved to {1}. The program does not follow it, so that it contacts only the IEEE address it declares: a newer version of Scudo Digitale will know the new one. The previous list of makers, if any, is kept.</value>
+  </data>
+  <data name="VendorListTooLarge" xml:space="preserve">
+    <value>{0} is larger than {1} MB, far more than a list of makers: it was not saved. The previous list of makers, if any, is kept.</value>
+  </data>
+  <data name="MakersOutdatedTitle" xml:space="preserve">
+    <value>List of makers out of date</value>
+  </data>
+  <data name="MakersOutdatedEvidence" xml:space="preserve">
+    <value>The list of makers was downloaded on {0:d}, {1} days ago: devices put on sale since then are shown without their maker.</value>
+  </data>
+  <data name="MakersOutdatedFix" xml:space="preserve">
+    <value>Run "scudo db update" to download it again. The scans never connect to the IEEE.</value>
   </data>
 </root>

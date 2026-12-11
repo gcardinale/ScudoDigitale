@@ -28,6 +28,9 @@ public sealed class VendorDirectory
     /// <summary>The name of the file in the data folder.</summary>
     public const string FileName = "vendors.tsv";
 
+    /// <summary>The largest file read: the list saved in December 2026 was 1.3 MB.</summary>
+    internal const long MaxFileBytes = 32 * 1024 * 1024;
+
     private const string Header = "# Scudo Digitale - makers of network devices, from the IEEE Registration Authority. Downloaded ";
 
     private readonly Dictionary<string, string> byPrefix;
@@ -73,21 +76,35 @@ public sealed class VendorDirectory
 
     /// <summary>Reads the list saved by <see cref="Write"/>.</summary>
     /// <param name="path">The file.</param>
-    /// <returns>The list, or <see langword="null"/> when the file does not exist or is not such a list.</returns>
+    /// <returns>
+    /// The list, or <see langword="null"/> when the file does not exist, is larger than
+    /// <see cref="MaxFileBytes"/>, or is not such a list with at least one maker.
+    /// </returns>
     public static VendorDirectory? Load(string path)
     {
         ArgumentNullException.ThrowIfNull(path);
-        string[] lines;
+        List<string> lines = [];
         try
         {
-            lines = File.ReadAllLines(path, Encoding.UTF8);
+            // Delete sharing lets "scudo db update" replace the file while a scan is reading it.
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+            if (stream.Length > MaxFileBytes)
+            {
+                return null;
+            }
+
+            using var reader = new StreamReader(stream, Encoding.UTF8);
+            while (reader.ReadLine() is { } line)
+            {
+                lines.Add(line);
+            }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             return null;
         }
 
-        if (lines.Length == 0
+        if (lines.Count == 0
             || !lines[0].StartsWith(Header, StringComparison.Ordinal)
             || !DateTimeOffset.TryParse(lines[0][Header.Length..], CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var downloadedAt))
         {
@@ -98,14 +115,23 @@ public sealed class VendorDirectory
         foreach (var line in lines.Skip(1))
         {
             var tab = line.IndexOf('\t', StringComparison.Ordinal);
-            if (tab is 6 or 7 or 9 && tab < line.Length - 1)
+            if (tab is 6 or 7 or 9 && line[..tab].All(char.IsAsciiHexDigit) && Clean(line[(tab + 1)..]) is { Length: > 0 } name)
             {
-                byPrefix.TryAdd(line[..tab], line[(tab + 1)..]);
+                byPrefix.TryAdd(line[..tab].ToUpperInvariant(), name);
             }
         }
 
-        return new VendorDirectory(byPrefix, downloadedAt);
+        return byPrefix.Count == 0 ? null : new VendorDirectory(byPrefix, downloadedAt);
     }
+
+    /// <summary>
+    /// A maker's name on one line: control characters (which could drive a terminal) are dropped
+    /// and runs of white space become one space.
+    /// </summary>
+    /// <param name="name">The name as read.</param>
+    /// <returns>The cleaned name; empty when nothing printable is left.</returns>
+    internal static string Clean(string name) =>
+        string.Join(' ', new string([.. name.Select(c => char.IsWhiteSpace(c) ? ' ' : c).Where(c => !char.IsControl(c))]).Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
     /// <summary>
     /// Writes a list to a file, replacing it only once the new one is complete: a failure leaves
@@ -122,7 +148,8 @@ public sealed class VendorDirectory
         ArgumentNullException.ThrowIfNull(entries);
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
         var unique = entries.DistinctBy(e => e.Prefix).OrderBy(e => e.Prefix, StringComparer.Ordinal).ToArray();
-        var temporary = path + ".new";
+        // A name of its own, so that two updates at once never write into the same file.
+        var temporary = $"{path}.{Guid.NewGuid():N}.new";
         try
         {
             File.WriteAllLines(
@@ -133,7 +160,15 @@ public sealed class VendorDirectory
         }
         catch
         {
-            File.Delete(temporary);
+            try
+            {
+                File.Delete(temporary);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // The error that stopped the write is the one to report, not this one.
+            }
+
             throw;
         }
 

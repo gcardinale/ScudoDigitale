@@ -43,7 +43,8 @@ public static class NetworkChecks
     /// <param name="ownAddresses">The addresses of this computer.</param>
     /// <param name="options">Port, timeouts and concurrency.</param>
     /// <param name="vendors">The makers of the devices; <see langword="null"/> when the list has not been downloaded.</param>
+    /// <param name="now">The clock that tells the age of the list of makers; the system clock when <see langword="null"/>.</param>
     /// <returns>The checks, in report order.</returns>
-    internal static IReadOnlyList<ICheck> Create(INeighborSource neighbors, ITcpProber prober, Func<IReadOnlyCollection<System.Net.IPAddress>> ownAddresses, NetworkCheckOptions options, VendorDirectory? vendors = null) =>
-        [new DeviceDiscoveryCheck(new NetworkInspector(neighbors, prober, ownAddresses, options), vendors)];
+    internal static IReadOnlyList<ICheck> Create(INeighborSource neighbors, ITcpProber prober, Func<IReadOnlyCollection<System.Net.IPAddress>> ownAddresses, NetworkCheckOptions options, VendorDirectory? vendors = null, Func<DateTimeOffset>? now = null) =>
+        [new DeviceDiscoveryCheck(new NetworkInspector(neighbors, prober, ownAddresses, options), vendors, now)];
 }

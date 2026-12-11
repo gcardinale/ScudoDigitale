@@ -28,8 +28,8 @@ public sealed class VendorRegistryTests
     public void Sources_WhenRead_ShouldBeTheThreeIeeeListsOverHttps()
     {
         Assert.Equal(
-            [("https://standards-oui.ieee.org/oui/oui.csv", 6), ("https://standards-oui.ieee.org/oui28/mam.csv", 7), ("https://standards-oui.ieee.org/oui36/oui36.csv", 9)],
-            VendorRegistry.Sources.Select(s => (s.Address.ToString(), s.Digits)));
+            [("https://standards-oui.ieee.org/oui/oui.csv", 6, 20_000), ("https://standards-oui.ieee.org/oui28/mam.csv", 7, 3_000), ("https://standards-oui.ieee.org/oui36/oui36.csv", 9, 3_000)],
+            VendorRegistry.Sources.Select(s => (s.Address.ToString(), s.Digits, s.Minimum)));
     }
 
     [Fact]
@@ -44,6 +44,21 @@ public sealed class VendorRegistryTests
         Assert.Equal(
             [("081605", "Vodafone Italia S.p.A."), ("286FB9", "Nokia Shanghai Bell Co., Ltd."), ("00206B", "KONICA MINOLTA HOLDINGS, INC."), ("AABBCC", "The \"Quoted\" Maker")],
             VendorRegistry.Parse(csv, 6).Select(e => (e.Prefix, e.Name)));
+    }
+
+    [Fact]
+    public void Parse_WhenAQuoteIsInsideAnUnquotedField_ShouldKeepItAsACharacter()
+    {
+        // A stray quote must not open a quoted field and swallow the rows after it.
+        const string csv = "MA-L,081605,Maker 5\" Ltd,x\nMA-L,081606,Next Maker,x\n";
+
+        Assert.Equal([("081605", "Maker 5\" Ltd"), ("081606", "Next Maker")], VendorRegistry.Parse(csv, 6).Select(e => (e.Prefix, e.Name)));
+    }
+
+    [Fact]
+    public void Parse_WhenANameHoldsControlCharacters_ShouldDropThem()
+    {
+        Assert.Equal("[31mRed Maker", Assert.Single(VendorRegistry.Parse("MA-L,081605,\u001b[31mRed\u0000 Maker\u0007,x", 6)).Name);
     }
 
     [Theory]
@@ -78,7 +93,7 @@ public sealed class VendorRegistryTests
         var count = await VendorRegistry.UpdateAsync(new HttpClient(handler), path, Now, TestContext.Current.CancellationToken);
 
         var saved = VendorDirectory.Load(path)!;
-        Assert.Equal(3, count);
+        Assert.Equal(26_000, count);
         Assert.Equal([MaL, MaM, MaS], handler.Requests);
         Assert.Equal(Now, saved.DownloadedAt);
         Assert.Equal("Seven Bits Maker", saved.Find(FakeNeighbors.Mac("78:72:64:41:c3:35")));
@@ -134,8 +149,124 @@ public sealed class VendorRegistryTests
         using var culture = new UiCulture("en-US");
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() => VendorRegistry.UpdateAsync(new HttpClient(handler), path, Now, TestContext.Current.CancellationToken));
 
-        Assert.StartsWith("https://standards-oui.ieee.org/oui28/mam.csv was downloaded but holds no maker", error.Message, StringComparison.Ordinal);
+        Assert.StartsWith("https://standards-oui.ieee.org/oui28/mam.csv was downloaded but holds only 0 makers in the expected format, fewer than 3000", error.Message, StringComparison.Ordinal);
         Assert.False(File.Exists(path));
+    }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    public async Task UpdateAsync_WhenAListIsShorterThanItsMinimum_ShouldNotReplaceTheSavedOne(int missing, bool saved)
+    {
+        using var folder = new TemporaryFolder();
+        var path = Path.Combine(folder.Path, VendorDirectory.FileName);
+        var handler = Complete().With(MaM, List(7, VendorRegistry.Sources[1].Minimum - missing));
+
+        using var culture = new UiCulture("en-US");
+        var update = VendorRegistry.UpdateAsync(new HttpClient(handler), path, Now, TestContext.Current.CancellationToken);
+
+        if (saved)
+        {
+            await update;
+        }
+        else
+        {
+            var error = await Assert.ThrowsAsync<InvalidOperationException>(() => update);
+            Assert.Contains("holds only 2999 makers in the expected format, fewer than 3000: the download may be incomplete", error.Message, StringComparison.Ordinal);
+        }
+
+        Assert.Equal(saved, File.Exists(path));
+    }
+
+    [Fact]
+    public async Task UpdateAsync_WhenTheServerSaysTheListIsTooLarge_ShouldStopBeforeReadingIt()
+    {
+        using var folder = new TemporaryFolder();
+        var handler = Complete();
+        handler.Answers[MaL] = () => new HttpResponseMessage(HttpStatusCode.OK) { Content = new EndlessContent(declaredLength: VendorRegistry.MaxListBytes + 1L) };
+
+        using var culture = new UiCulture("en-US");
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => VendorRegistry.UpdateAsync(new HttpClient(handler), Path.Combine(folder.Path, "v.tsv"), Now, TestContext.Current.CancellationToken));
+
+        Assert.Equal("https://standards-oui.ieee.org/oui/oui.csv is larger than 32 MB, far more than a list of makers: it was not saved. The previous list of makers, if any, is kept.", error.Message);
+    }
+
+    [Theory]
+    [InlineData(1000, false)]
+    [InlineData(999, true)]
+    public async Task UpdateAsync_WhenTheBodyGrowsPastTheLimitWithoutSayingSo_ShouldStopAtTheLimit(int limit, bool tooLarge)
+    {
+        using var folder = new TemporaryFolder();
+        var handler = Complete();
+        var body = "Registry,Assignment,Organization Name,Organization Address\n" + new string('x', 1000 - 59);
+        handler.Answers[MaL] = () => new HttpResponseMessage(HttpStatusCode.OK) { Content = new EndlessContent(declaredLength: null, text: body) };
+
+        using var culture = new UiCulture("en-US");
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => VendorRegistry.UpdateAsync(new HttpClient(handler), Path.Combine(folder.Path, "v.tsv"), Now, limit, TestContext.Current.CancellationToken));
+
+        Assert.Equal(tooLarge, error.Message.Contains("is larger than", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task UpdateAsync_WhenTheListHasMoved_ShouldNotFollowItAndSayWhere()
+    {
+        using var folder = new TemporaryFolder();
+        var handler = Complete();
+        handler.Answers[MaM] = () =>
+        {
+            var moved = new HttpResponseMessage(HttpStatusCode.MovedPermanently);
+            moved.Headers.Location = new Uri("https://cdn.example.org/mam.csv");
+            return moved;
+        };
+
+        using var culture = new UiCulture("en-US");
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => VendorRegistry.UpdateAsync(new HttpClient(handler), Path.Combine(folder.Path, "v.tsv"), Now, TestContext.Current.CancellationToken));
+
+        Assert.StartsWith("https://standards-oui.ieee.org/oui28/mam.csv has moved to https://cdn.example.org/mam.csv. The program does not follow it", error.Message, StringComparison.Ordinal);
+        Assert.Equal([MaL, MaM], handler.Requests);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_WhenAMoveHasNoNewAddress_ShouldGiveTheStatus()
+    {
+        using var folder = new TemporaryFolder();
+        var handler = Complete().With(MaL, string.Empty, HttpStatusCode.Found);
+
+        using var culture = new UiCulture("en-US");
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => VendorRegistry.UpdateAsync(new HttpClient(handler), Path.Combine(folder.Path, "v.tsv"), Now, TestContext.Current.CancellationToken));
+
+        Assert.StartsWith("https://standards-oui.ieee.org/oui/oui.csv could not be downloaded (HTTP 302).", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_WhenAClientFollowedARedirectToAnotherSite_ShouldRefuseWhatItGot()
+    {
+        using var folder = new TemporaryFolder();
+        var handler = Complete();
+        handler.Answers[MaS] = () => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(List(9, 3000)),
+            RequestMessage = new HttpRequestMessage(HttpMethod.Get, "https://cdn.example.org/oui36.csv"),
+        };
+
+        using var culture = new UiCulture("en-US");
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => VendorRegistry.UpdateAsync(new HttpClient(handler), Path.Combine(folder.Path, "v.tsv"), Now, TestContext.Current.CancellationToken));
+
+        Assert.StartsWith("https://standards-oui.ieee.org/oui36/oui36.csv has moved to https://cdn.example.org/oui36.csv.", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_WhenTheBodyStopsComing_ShouldGiveUpAtTheClientTimeout()
+    {
+        using var folder = new TemporaryFolder();
+        var handler = Complete();
+        handler.Answers[MaL] = () => new HttpResponseMessage(HttpStatusCode.OK) { Content = new EndlessContent(declaredLength: null, text: "Registry,", stall: true) };
+
+        using var culture = new UiCulture("en-US");
+        var update = VendorRegistry.UpdateAsync(new HttpClient(handler) { Timeout = TimeSpan.FromMilliseconds(300) }, Path.Combine(folder.Path, "v.tsv"), Now, TestContext.Current.CancellationToken);
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => update.WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken));
+
+        Assert.Contains("oui.csv could not be downloaded (no answer in time)", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -157,9 +288,48 @@ public sealed class VendorRegistryTests
         await Assert.ThrowsAsync<ArgumentNullException>(() => VendorRegistry.UpdateAsync(new HttpClient(Complete()), null!, Now, TestContext.Current.CancellationToken));
     }
 
+    /// <summary>The three lists, each just long enough to be accepted, with a few known makers.</summary>
     internal static FakeHttpHandler Complete() =>
         new FakeHttpHandler()
-            .With(MaL, "Registry,Assignment,Organization Name,Organization Address\nMA-L,081605,Vodafone Italia S.p.A.,Milano\nMA-L,787264,IEEE Registration Authority,Piscataway\n")
-            .With(MaM, "Registry,Assignment,Organization Name,Organization Address\nMA-M,7872644,Seven Bits Maker,x\n")
-            .With(MaS, "Registry,Assignment,Organization Name,Organization Address\nMA-S,70B3D5123,Thirty Six Bits Maker,x\n");
+            .With(MaL, List(6, 20_000, "MA-L,081605,Vodafone Italia S.p.A.,Milano", "MA-L,787264,IEEE Registration Authority,Piscataway"))
+            .With(MaM, List(7, 3_000, "MA-M,7872644,Seven Bits Maker,x"))
+            .With(MaS, List(9, 3_000, "MA-S,70B3D5123,Thirty Six Bits Maker,x"));
+
+    /// <summary>An IEEE list holding <paramref name="makers"/> makers: the given rows first, then made-up ones.</summary>
+    internal static string List(int digits, int makers, params string[] rows)
+    {
+        var known = VendorRegistry.Parse(string.Join('\n', rows), digits).Count;
+        var filler = Enumerable.Range(0, makers - known).Select(i => $"X,F{i.ToString($"X{digits - 1}", System.Globalization.CultureInfo.InvariantCulture)},Maker {i},x");
+        return string.Join('\n', ["Registry,Assignment,Organization Name,Organization Address", .. rows, .. filler]) + "\n";
+    }
+
+    /// <summary>A body that may declare a length, and may stop sending without ending.</summary>
+    private sealed class EndlessContent(long? declaredLength, string text = "", bool stall = false) : HttpContent
+    {
+        protected override async Task SerializeToStreamAsync(Stream stream, System.Net.TransportContext? context) =>
+            await stream.WriteAsync(System.Text.Encoding.UTF8.GetBytes(text));
+
+        protected override Task<Stream> CreateContentReadStreamAsync() =>
+            Task.FromResult<Stream>(new Body(System.Text.Encoding.UTF8.GetBytes(text), stall));
+
+        protected override bool TryComputeLength(out long length)
+        {
+            length = declaredLength ?? 0;
+            return declaredLength is not null;
+        }
+
+        private sealed class Body(byte[] bytes, bool stall) : MemoryStream(bytes)
+        {
+            public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+            {
+                var read = await base.ReadAsync(buffer, cancellationToken);
+                if (read == 0 && stall)
+                {
+                    await Task.Delay(Timeout.Infinite, cancellationToken);
+                }
+
+                return read;
+            }
+        }
+    }
 }
