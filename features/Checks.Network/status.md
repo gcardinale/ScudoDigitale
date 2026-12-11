@@ -23,6 +23,7 @@
 - Counter-checks of the guard: 17 mutations. The first round had 15, all red. The independent review of 09/12 then found 2 that stayed green: containment without the prefix comparison, and 10/7 instead of 10/8. Tests now catch both.
 
 ## To do (v0.2, in this order)
+- **Ports and risky services (11/12/2026, [ADR-011](../../docs/decisions/ADR-011-port-scan-and-risky-services.md))**: the 98 ports of `PortCatalog` are tried on every device the sweep found (never this computer), at most 8 attempts open on one device and 64 in all; one scan shared by `NET-PORT-001` (open ports of each device, inventory) and `NET-SVC-001` (Telnet High, FTP Medium/probable, RDP and VNC Medium, SMB Low). Tried on the author's network: 16 devices in 24 seconds, Telnet found open on one of them. 14 counter-checks, all red.
 1. Discovery, what is left: name from SSDP and mDNS.
 2. TCP connect scan of about 100 ports on the devices found, with a concurrency limit and timeouts.
 3. Service greetings (FTP, SSH, Telnet) and the HTTP `Server` header, saved as structured product and version for the CVE lookup of v1.0.

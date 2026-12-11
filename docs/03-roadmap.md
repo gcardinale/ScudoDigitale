@@ -58,6 +58,7 @@ Already moved (11/12/2026): Wi-Fi and Bluetooth (the whole v0.3). If still late,
   - [x] CLI `scan --network [range]` and `--yes`: guard wired in, adapter shown and confirmed, VPN warning, overlapping ranges merged, at most 1024 addresses per run (11/12/2026)
   - [x] discovery: TCP connect + ARP table, `NET-DISC-001` (11/12/2026)
   - [x] makers of the devices: IEEE lists through `scudo db update` (11/12/2026, ADR-010)
-  - [ ] discovery: names (SSDP, mDNS); ports, services, UPnP IGD
+  - [x] ports and risky services: `NET-PORT-001`, `NET-SVC-001` (11/12/2026, ADR-011)
+  - [ ] discovery: names (SSDP, mDNS); service greetings and HTTP `Server`; UPnP IGD
 - [ ] ~~v0.3 wireless~~ moved to v1.1 (11/12/2026)
 - [ ] v1.0 public (by 15/12/2026)

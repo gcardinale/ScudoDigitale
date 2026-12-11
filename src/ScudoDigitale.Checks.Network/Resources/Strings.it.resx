@@ -139,4 +139,58 @@
   <data name="MakersOutdatedFix" xml:space="preserve">
     <value>Esegui "scudo db update" per scaricarlo di nuovo. Le scansioni non si collegano mai all'IEEE.</value>
   </data>
+  <data name="OpenPortsTitle" xml:space="preserve">
+    <value>Porte aperte</value>
+  </data>
+  <data name="OpenPortsDeviceTitle" xml:space="preserve">
+    <value>Porte aperte su {0}</value>
+  </data>
+  <data name="OpenPortsDeviceEvidence" xml:space="preserve">
+    <value>Delle {0} porte comuni provate, accetta connessioni su: {1}.</value>
+  </data>
+  <data name="PortsIncompleteTitle" xml:space="preserve">
+    <value>Controllo delle porte incompleto</value>
+  </data>
+  <data name="PortsIncompleteEvidence" xml:space="preserve">
+    <value>{0} dei {1} tentativi di connessione sono stati fermati su questo computer (firewall, antivirus o troppe connessioni aperte) e non hanno raggiunto la rete: alcune porte aperte potrebbero mancare.</value>
+  </data>
+  <data name="RiskyServicesTitle" xml:space="preserve">
+    <value>Servizi a rischio</value>
+  </data>
+  <data name="RiskyServiceTitle" xml:space="preserve">
+    <value>{0} aperto su {1}</value>
+  </data>
+  <data name="RiskyServiceEvidence" xml:space="preserve">
+    <value>Accetta connessioni su {0}.</value>
+  </data>
+  <data name="TelnetRisk" xml:space="preserve">
+    <value>Telnet trasmette in chiaro la password e tutto ciò che si digita: chiunque sia sulla rete può leggerli. Router, telecamere e altri dispositivi con Telnet aperto sono il primo bersaglio di botnet come Mirai, che provano le password di fabbrica.</value>
+  </data>
+  <data name="TelnetFix" xml:space="preserve">
+    <value>Disattiva Telnet nelle impostazioni del dispositivo e usa SSH o il pannello web in HTTPS. Se non si può disattivare, aggiorna il firmware o sostituisci il dispositivo, e non inoltrare mai la sua porta sul router.</value>
+  </data>
+  <data name="FtpRisk" xml:space="preserve">
+    <value>FTP trasmette in chiaro nomi utente, password e file, a meno che il server non richieda TLS (FTPS). Qui si è vista solo la porta aperta, non se TLS è obbligatorio.</value>
+  </data>
+  <data name="FtpFix" xml:space="preserve">
+    <value>Usa SFTP o FTPS e disattiva l'FTP semplice; su un NAS, disattiva il servizio FTP se nessuno lo usa. Non inoltrare mai la sua porta sul router.</value>
+  </data>
+  <data name="RdpRisk" xml:space="preserve">
+    <value>Desktop remoto dà il pieno controllo del computer a chi accede. In una rete locale è la strada con cui un ransomware passa da un computer infetto agli altri, indovinando le password o sfruttando i difetti dei sistemi non aggiornati.</value>
+  </data>
+  <data name="RdpFix" xml:space="preserve">
+    <value>Disattiva Desktop remoto dove non serve. Dove serve, consentilo solo dai computer di chi amministra (firewall), richiedi l'autenticazione a livello di rete (NLA) e password robuste, tieni Windows aggiornato e non inoltrare mai la porta 3389 sul router.</value>
+  </data>
+  <data name="VncRisk" xml:space="preserve">
+    <value>VNC dà lo schermo e la tastiera del dispositivo a chi accede. Molti server VNC accettano password di al massimo 8 caratteri, e alcuni non cifrano il traffico.</value>
+  </data>
+  <data name="VncFix" xml:space="preserve">
+    <value>Disattiva VNC se non è usato. Altrimenti imposta una password robusta, consentilo solo dai computer che ne hanno bisogno e preferisci uno strumento di accesso remoto con cifratura e accesso in due passaggi. Non inoltrare mai la sua porta sul router.</value>
+  </data>
+  <data name="SmbRisk" xml:space="preserve">
+    <value>La condivisione di file (SMB) è normale su un NAS o su un computer che condivide cartelle, ma ogni cartella aperta a tutta la rete è alla portata di un ransomware, che cifra tutti i file che raggiunge.</value>
+  </data>
+  <data name="SmbFix" xml:space="preserve">
+    <value>Tieni la condivisione solo sui dispositivi che ne hanno bisogno, proteggi ogni cartella con una password e dalla al minor numero di utenti possibile, disattiva SMB versione 1 e non inoltrare mai le porte 139 e 445 sul router.</value>
+  </data>
 </root>

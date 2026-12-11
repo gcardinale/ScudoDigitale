@@ -139,4 +139,58 @@
   <data name="MakersOutdatedFix" xml:space="preserve">
     <value>Run "scudo db update" to download it again. The scans never connect to the IEEE.</value>
   </data>
+  <data name="OpenPortsTitle" xml:space="preserve">
+    <value>Open ports</value>
+  </data>
+  <data name="OpenPortsDeviceTitle" xml:space="preserve">
+    <value>Open ports on {0}</value>
+  </data>
+  <data name="OpenPortsDeviceEvidence" xml:space="preserve">
+    <value>Of the {0} common ports tried, it accepts connections on: {1}.</value>
+  </data>
+  <data name="PortsIncompleteTitle" xml:space="preserve">
+    <value>Port check incomplete</value>
+  </data>
+  <data name="PortsIncompleteEvidence" xml:space="preserve">
+    <value>{0} of the {1} connection attempts were stopped on this computer (firewall, antivirus or too many open connections) and never reached the network: some open ports may be missing.</value>
+  </data>
+  <data name="RiskyServicesTitle" xml:space="preserve">
+    <value>Risky services</value>
+  </data>
+  <data name="RiskyServiceTitle" xml:space="preserve">
+    <value>{0} open on {1}</value>
+  </data>
+  <data name="RiskyServiceEvidence" xml:space="preserve">
+    <value>It accepts connections on {0}.</value>
+  </data>
+  <data name="TelnetRisk" xml:space="preserve">
+    <value>Telnet sends the password and everything typed in clear text: anyone on the network can read them. Routers, cameras and other devices with Telnet open are the first target of botnets such as Mirai, which try factory passwords.</value>
+  </data>
+  <data name="TelnetFix" xml:space="preserve">
+    <value>Turn Telnet off in the settings of the device and use SSH or the web panel over HTTPS. If it cannot be turned off, update the firmware or replace the device, and never forward its port on the router.</value>
+  </data>
+  <data name="FtpRisk" xml:space="preserve">
+    <value>FTP sends user names, passwords and files in clear text unless the server requires TLS (FTPS). Only the open port was seen here, not whether TLS is required.</value>
+  </data>
+  <data name="FtpFix" xml:space="preserve">
+    <value>Use SFTP or FTPS and turn plain FTP off; on a NAS, turn the FTP service off if nobody uses it. Never forward its port on the router.</value>
+  </data>
+  <data name="RdpRisk" xml:space="preserve">
+    <value>Remote Desktop gives full control of the computer to whoever logs in. On a local network it is how ransomware spreads from one infected computer to the others, by guessing passwords or using flaws of systems that are not updated.</value>
+  </data>
+  <data name="RdpFix" xml:space="preserve">
+    <value>Turn Remote Desktop off where it is not needed. Where it is, allow it only from the computers of whoever administers it (firewall), require Network Level Authentication and strong passwords, keep Windows updated, and never forward port 3389 on the router.</value>
+  </data>
+  <data name="VncRisk" xml:space="preserve">
+    <value>VNC gives the screen and keyboard of the device to whoever logs in. Many VNC servers accept passwords of at most 8 characters, and some do not encrypt the traffic.</value>
+  </data>
+  <data name="VncFix" xml:space="preserve">
+    <value>Turn VNC off if it is not used. Otherwise set a strong password, allow it only from the computers that need it, and prefer a remote-access tool with encryption and two-step login. Never forward its port on the router.</value>
+  </data>
+  <data name="SmbRisk" xml:space="preserve">
+    <value>File sharing (SMB) is normal on a NAS or on a computer that shares folders, but every share open to the whole network is within reach of ransomware, which encrypts every file it can reach.</value>
+  </data>
+  <data name="SmbFix" xml:space="preserve">
+    <value>Keep sharing only on the devices that need it, protect every share with a password and give it to the fewest users possible, turn SMB version 1 off, and never forward ports 139 and 445 on the router.</value>
+  </data>
 </root>

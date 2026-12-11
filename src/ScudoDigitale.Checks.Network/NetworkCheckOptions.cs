@@ -25,6 +25,7 @@ public sealed record NetworkCheckOptions
     private readonly TimeSpan connectTimeout = TimeSpan.FromMilliseconds(500);
     private readonly int maxConcurrentConnections = 64;
     private readonly TimeSpan settleDelay = TimeSpan.FromSeconds(1);
+    private readonly int maxConnectionsPerDevice = 8;
 
     /// <summary>
     /// The TCP port of the connection attempt sent to every address to find the devices. Default 80.
@@ -58,6 +59,20 @@ public sealed record NetworkCheckOptions
         init => maxConcurrentConnections = value is >= 1 and <= 256
             ? value
             : throw new ArgumentOutOfRangeException(nameof(MaxConcurrentConnections), value, "Must be from 1 to 256.");
+    }
+
+    /// <summary>
+    /// How many connection attempts of the port check may be open on one device at the same time.
+    /// Default 8, at most 64: printers, cameras and other small devices may stop answering when
+    /// they get many connections at once.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">The value is outside 1-64.</exception>
+    public int MaxConnectionsPerDevice
+    {
+        get => maxConnectionsPerDevice;
+        init => maxConnectionsPerDevice = value is >= 1 and <= 64
+            ? value
+            : throw new ArgumentOutOfRangeException(nameof(MaxConnectionsPerDevice), value, "Must be from 1 to 64.");
     }
 
     /// <summary>

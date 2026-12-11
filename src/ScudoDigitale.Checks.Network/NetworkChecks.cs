@@ -46,5 +46,8 @@ public static class NetworkChecks
     /// <param name="now">The clock that tells the age of the list of makers; the system clock when <see langword="null"/>.</param>
     /// <returns>The checks, in report order.</returns>
     internal static IReadOnlyList<ICheck> Create(INeighborSource neighbors, ITcpProber prober, Func<IReadOnlyCollection<System.Net.IPAddress>> ownAddresses, NetworkCheckOptions options, VendorDirectory? vendors = null, Func<DateTimeOffset>? now = null) =>
-        [new DeviceDiscoveryCheck(new NetworkInspector(neighbors, prober, ownAddresses, options), vendors, now)];
+        Create(new NetworkInspector(neighbors, prober, ownAddresses, options), vendors, now);
+
+    private static IReadOnlyList<ICheck> Create(NetworkInspector inspector, VendorDirectory? vendors, Func<DateTimeOffset>? now) =>
+        [new DeviceDiscoveryCheck(inspector, vendors, now), new OpenPortsCheck(inspector), new RiskyServicesCheck(inspector)];
 }

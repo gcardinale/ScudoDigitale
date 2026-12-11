@@ -12,6 +12,7 @@
 // ║ Attribution required (AGPL sec. 7(b)): see NOTICE file        ║
 // ╚═══════════════════════════════════════════════════════════════╝
 
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.NetworkInformation;
 using ScudoDigitale.Checks.Network.Resources;
@@ -33,6 +34,18 @@ public sealed record Device(IPAddress Address, PhysicalAddress? Mac, bool Answer
 /// <param name="Blocked">How many of them were stopped on this computer and never reached the network.</param>
 public sealed record NetworkSweep(Ipv4Range Range, IReadOnlyList<Device> Devices, string? TableError, int Attempts = 0, int Blocked = 0);
 
+/// <summary>The ports a device accepted connections on.</summary>
+/// <param name="Device">The device.</param>
+/// <param name="Open">The ports of <see cref="PortCatalog"/> that accepted a connection, in ascending order.</param>
+public sealed record DevicePorts(Device Device, IReadOnlyList<int> Open);
+
+/// <summary>What the port scan of one network found.</summary>
+/// <param name="Range">The network.</param>
+/// <param name="Devices">Every device tried (this computer excluded), ordered by address.</param>
+/// <param name="Attempts">How many connection attempts were made.</param>
+/// <param name="Blocked">How many of them were stopped on this computer and never reached the network.</param>
+public sealed record PortScan(Ipv4Range Range, IReadOnlyList<DevicePorts> Devices, int Attempts, int Blocked);
+
 /// <summary>
 /// Sweeps each network once per run and shares the result among the network checks. The sweep
 /// sends one TCP connection attempt to every host address of the network, and only of that
@@ -47,7 +60,8 @@ internal sealed class NetworkInspector
     /// <summary>How many addresses are tried between two reads of the ARP table.</summary>
     internal const int TableReadInterval = 128;
 
-    private readonly Dictionary<Ipv4Range, Sweep> sweeps = [];
+    private readonly Dictionary<Ipv4Range, Shared<NetworkSweep>> sweeps = [];
+    private readonly Dictionary<Ipv4Range, Shared<PortScan>> portScans = [];
     private readonly INeighborSource neighbors;
     private readonly ITcpProber prober;
     private readonly Func<IReadOnlyCollection<IPAddress>> ownAddresses;
@@ -75,37 +89,89 @@ internal sealed class NetworkInspector
     /// <param name="range">The network, already allowed by the scope guard.</param>
     /// <param name="cancellationToken">Stops waiting.</param>
     /// <returns>The sweep.</returns>
-    public async Task<NetworkSweep> SweepAsync(Ipv4Range range, CancellationToken cancellationToken)
+    public Task<NetworkSweep> SweepAsync(Ipv4Range range, CancellationToken cancellationToken) =>
+        ShareAsync(sweeps, range, stop => RunSweepAsync(range, stop), cancellationToken);
+
+    /// <summary>
+    /// The port scan of a network, done once per run like the sweep, which it waits for: every
+    /// port of <see cref="PortCatalog"/> is tried on every device the sweep found, except this
+    /// computer, with at most <see cref="NetworkCheckOptions.MaxConnectionsPerDevice"/> attempts
+    /// open on one device at a time.
+    /// </summary>
+    /// <param name="range">The network, already allowed by the scope guard.</param>
+    /// <param name="cancellationToken">Stops waiting.</param>
+    /// <returns>The scan.</returns>
+    public Task<PortScan> ScanPortsAsync(Ipv4Range range, CancellationToken cancellationToken) =>
+        ShareAsync(portScans, range, stop => RunPortScanAsync(range, stop), cancellationToken);
+
+    /// <summary>
+    /// Runs <paramref name="start"/> once per range and shares its result. When the last caller
+    /// waiting for a run that has not ended gives up, the run is stopped and forgotten.
+    /// </summary>
+    private static async Task<T> ShareAsync<T>(Dictionary<Ipv4Range, Shared<T>> runs, Ipv4Range range, Func<CancellationToken, Task<T>> start, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        Sweep sweep;
-        lock (sweeps)
+        Shared<T> run;
+        lock (runs)
         {
-            if (!sweeps.TryGetValue(range, out sweep!))
+            if (!runs.TryGetValue(range, out run!))
             {
-                sweep = new Sweep();
-                sweep.Task = RunSweepAsync(range, sweep.Stop.Token);
-                sweeps[range] = sweep;
+                run = new Shared<T>();
+                run.Task = start(run.Stop.Token);
+                runs[range] = run;
             }
 
-            sweep.Waiting++;
+            run.Waiting++;
         }
 
         try
         {
-            return await sweep.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+            return await run.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
         }
         finally
         {
-            lock (sweeps)
+            lock (runs)
             {
-                if (--sweep.Waiting == 0 && !sweep.Task.IsCompleted)
+                if (--run.Waiting == 0 && !run.Task.IsCompleted)
                 {
-                    sweep.Stop.Cancel();
-                    sweeps.Remove(range);
+                    run.Stop.Cancel();
+                    runs.Remove(range);
                 }
             }
         }
+    }
+
+    private async Task<PortScan> RunPortScanAsync(Ipv4Range range, CancellationToken stop)
+    {
+        await Task.Yield();
+        var sweep = await SweepAsync(range, stop).ConfigureAwait(false);
+
+        // The sweep keeps to the range; checked again because these attempts go to many ports.
+        var devices = sweep.Devices.Where(d => !d.IsThisComputer && range.Contains(d.Address)).ToArray();
+        var perDevice = Math.Min(Options.MaxConnectionsPerDevice, Options.MaxConcurrentConnections);
+        var open = new IReadOnlyList<int>[devices.Length];
+        var blocked = 0;
+        var byDevice = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Options.MaxConcurrentConnections / perDevice), CancellationToken = stop };
+        await Parallel.ForEachAsync(Enumerable.Range(0, devices.Length), byDevice, async (i, token) =>
+        {
+            var accepted = new ConcurrentBag<int>();
+            var byPort = new ParallelOptions { MaxDegreeOfParallelism = perDevice, CancellationToken = token };
+            await Parallel.ForEachAsync(PortCatalog.Ports, byPort, async (port, attempt) =>
+            {
+                switch (await prober.ProbeAsync(devices[i].Address, port.Number, Options.ConnectTimeout, attempt).ConfigureAwait(false))
+                {
+                    case TcpProbeResult.Open:
+                        accepted.Add(port.Number);
+                        break;
+                    case TcpProbeResult.Blocked:
+                        Interlocked.Increment(ref blocked);
+                        break;
+                }
+            }).ConfigureAwait(false);
+            open[i] = [.. accepted.Order()];
+        }).ConfigureAwait(false);
+
+        return new PortScan(range, [.. devices.Select((d, i) => new DevicePorts(d, open[i]))], devices.Length * PortCatalog.Ports.Count, blocked);
     }
 
     private async Task<NetworkSweep> RunSweepAsync(Ipv4Range range, CancellationToken stop)
@@ -183,12 +249,12 @@ internal sealed class NetworkInspector
         }
     }
 
-    /// <summary>A sweep in progress or done, with who is waiting for it.</summary>
-    private sealed class Sweep
+    /// <summary>A run in progress or done, with who is waiting for it.</summary>
+    private sealed class Shared<T>
     {
         public CancellationTokenSource Stop { get; } = new();
 
-        public Task<NetworkSweep> Task { get; set; } = null!;
+        public Task<T> Task { get; set; } = null!;
 
         public int Waiting { get; set; }
     }

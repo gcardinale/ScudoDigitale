@@ -56,6 +56,26 @@ internal sealed class FakeProber : ITcpProber
 
     public int MaxRunning { get; private set; }
 
+    private readonly ConcurrentQueue<(int Index, int Running)> starts = new();
+
+    private int started;
+
+    /// <summary>The most attempts open at once among those started after the first <paramref name="skip"/>.</summary>
+    public int MaxRunningAfter(int skip) => starts.Where(s => s.Index > skip).Max(s => s.Running);
+
+    /// <summary>Answers for one port of one address, before <see cref="Answers"/>.</summary>
+    public Dictionary<(IPAddress Address, int Port), TcpProbeResult> PortAnswers { get; } = [];
+
+    public FakeProber Open(string address, params int[] ports)
+    {
+        foreach (var port in ports)
+        {
+            PortAnswers[(IPAddress.Parse(address), port)] = TcpProbeResult.Open;
+        }
+
+        return this;
+    }
+
     public FakeProber Answer(string address, TcpProbeResult result = TcpProbeResult.Closed)
     {
         Answers[IPAddress.Parse(address)] = result;
@@ -66,6 +86,7 @@ internal sealed class FakeProber : ITcpProber
     {
         Attempts.Enqueue((address, port, timeout));
         var now = Interlocked.Increment(ref running);
+        starts.Enqueue((Interlocked.Increment(ref started), now));
         lock (Answers)
         {
             MaxRunning = Math.Max(MaxRunning, now);
@@ -81,7 +102,7 @@ internal sealed class FakeProber : ITcpProber
             Interlocked.Decrement(ref running);
         }
 
-        return Answers.GetValueOrDefault(address, Default);
+        return PortAnswers.TryGetValue((address, port), out var byPort) ? byPort : Answers.GetValueOrDefault(address, Default);
     }
 }
 

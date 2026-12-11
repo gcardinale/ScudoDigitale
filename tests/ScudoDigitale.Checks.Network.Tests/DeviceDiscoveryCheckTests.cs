@@ -271,7 +271,7 @@ public sealed class DeviceDiscoveryCheckTests
         using var folder = new TemporaryFolder();
         var vendors = VendorDirectoryTests.Saved(folder, new VendorEntry("081605", "Vodafone Italia S.p.A."));
         var neighbors = new FakeNeighbors(("192.168.0.1", "08-16-05-25-44-70"), ("192.168.0.9", "00-20-6b-4b-5d-ab"), ("192.168.0.8", "0a-16-05-00-00-01"));
-        var check = Assert.Single(NetworkChecks.Create(neighbors, new FakeProber(), () => [], Fast, vendors, () => vendors.DownloadedAt));
+        var check = Discovery(NetworkChecks.Create(neighbors, new FakeProber(), () => [], Fast, vendors, () => vendors.DownloadedAt));
 
         using var culture = new UiCulture("it-IT");
         var result = Assert.IsType<CheckResult.Executed>(await check.RunAsync(Context("192.168.0.0/24"), TestContext.Current.CancellationToken));
@@ -304,7 +304,7 @@ public sealed class DeviceDiscoveryCheckTests
     {
         var neighbors = new FakeNeighbors(("192.168.0.1", "08-16-05-25-44-70"));
         var downloaded = NoKnownMaker.DownloadedAt;
-        var check = Assert.Single(NetworkChecks.Create(neighbors, new FakeProber(), () => [], Fast, NoKnownMaker, () => downloaded.AddDays(days)));
+        var check = Discovery(NetworkChecks.Create(neighbors, new FakeProber(), () => [], Fast, NoKnownMaker, () => downloaded.AddDays(days)));
 
         using var culture = new UiCulture("en-US");
         var result = Assert.IsType<CheckResult.Executed>(await check.RunAsync(Context("192.168.0.0/24"), TestContext.Current.CancellationToken));
@@ -323,7 +323,7 @@ public sealed class DeviceDiscoveryCheckTests
     public async Task RunAsync_WhenTheOldListHasNoDeviceToName_ShouldNotSayItIsOld()
     {
         var neighbors = new FakeNeighbors(("192.168.0.8", "0a-16-05-00-00-01"));
-        var check = Assert.Single(NetworkChecks.Create(neighbors, new FakeProber(), () => [], Fast, NoKnownMaker, () => NoKnownMaker.DownloadedAt.AddYears(2)));
+        var check = Discovery(NetworkChecks.Create(neighbors, new FakeProber(), () => [], Fast, NoKnownMaker, () => NoKnownMaker.DownloadedAt.AddYears(2)));
 
         var result = Assert.IsType<CheckResult.Executed>(await check.RunAsync(Context("192.168.0.0/24"), TestContext.Current.CancellationToken));
 
@@ -429,9 +429,12 @@ public sealed class DeviceDiscoveryCheckTests
     [Fact]
     public void Create_WhenCalledWithDefaults_ShouldBuildTheDiscoveryCheckWithoutTouchingTheNetwork()
     {
-        Assert.Equal(["NET-DISC-001"], NetworkChecks.Create().Select(c => c.Id));
-        Assert.Single(NetworkChecks.Create(Fast));
+        Assert.Equal(["NET-DISC-001", "NET-PORT-001", "NET-SVC-001"], NetworkChecks.Create().Select(c => c.Id));
+        Assert.Equal(3, NetworkChecks.Create(Fast).Count);
     }
+
+    /// <summary>The discovery check of a set: always the first, so that the report lists the devices before their ports.</summary>
+    internal static ICheck Discovery(IReadOnlyList<ICheck> checks) => Assert.IsType<DeviceDiscoveryCheck>(checks[0]);
 
     [Fact]
     public void GetOwnAddresses_WhenRead_ShouldReturnOnlyIpv4Addresses()
@@ -449,7 +452,7 @@ public sealed class DeviceDiscoveryCheckTests
     private static readonly VendorDirectory NoKnownMaker = LoadNoKnownMaker();
 
     private static ICheck Single(FakeNeighbors neighbors, FakeProber prober, string[]? own = null, NetworkCheckOptions? options = null, bool withoutMakers = false) =>
-        Assert.Single(NetworkChecks.Create(neighbors, prober, () => [.. (own ?? []).Select(IPAddress.Parse)], options ?? Fast, withoutMakers ? null : NoKnownMaker, () => NoKnownMaker.DownloadedAt.AddDays(1)));
+        Discovery(NetworkChecks.Create(neighbors, prober, () => [.. (own ?? []).Select(IPAddress.Parse)], options ?? Fast, withoutMakers ? null : NoKnownMaker, () => NoKnownMaker.DownloadedAt.AddDays(1)));
 
     private static VendorDirectory LoadNoKnownMaker()
     {

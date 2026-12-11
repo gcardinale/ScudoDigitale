@@ -25,7 +25,20 @@ public sealed class NetworkCheckOptionsTests
         Assert.Equal(TimeSpan.FromMilliseconds(500), options.ConnectTimeout);
         Assert.Equal(64, options.MaxConcurrentConnections);
         Assert.Equal(TimeSpan.FromSeconds(1), options.SettleDelay);
+        Assert.Equal(8, options.MaxConnectionsPerDevice);
     }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(64)]
+    public void MaxConnectionsPerDevice_WhenInRange_ShouldBeKept(int value) =>
+        Assert.Equal(value, new NetworkCheckOptions { MaxConnectionsPerDevice = value }.MaxConnectionsPerDevice);
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(65)]
+    public void MaxConnectionsPerDevice_WhenOutOfRange_ShouldThrow(int value) =>
+        Assert.Throws<ArgumentOutOfRangeException>(() => new NetworkCheckOptions { MaxConnectionsPerDevice = value });
 
     [Theory]
     [InlineData(1)]
