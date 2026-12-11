@@ -49,15 +49,19 @@ public sealed partial record LocalNetwork
 
     /// <summary>
     /// Whether the name or the description of the adapter looks like a VPN (for example Fortinet,
-    /// OpenVPN, TAP, WireGuard, AnyConnect, GlobalProtect,<c>tun0</c>, <c>utun3</c>, <c>wg0</c>).
+    /// OpenVPN, TAP, WireGuard, AnyConnect, GlobalProtect, ProtonVPN, NordVPN, <c>tun0</c>, <c>utun3</c>, <c>wg0</c>,
+    /// <c>tailscale0</c>).
     /// It is only a hint for a warning: a VPN with an unusual name is not recognized, and the
     /// operator's confirmation is what counts (ADR-009).
     /// </summary>
     public bool LooksLikeVpn => VpnPattern().IsMatch(AdapterName) || VpnPattern().IsMatch(AdapterDescription);
 
-    /// <summary>Words that VPN clients put in the names of their adapters, as whole words.</summary>
+    /// <summary>
+    /// Words that VPN clients put in the names of their adapters, as whole words so that "hostap" or
+    /// "Neptun" do not count; a word that ends in "vpn" (ProtonVPN, NordVPN) counts.
+    /// </summary>
     [GeneratedRegex(
-        @"\b(?:vpn|ssl\s*vpn|fortinet|forticlient|openvpn|tap|tap-windows|wintun|wireguard|anyconnect|globalprotect|pangp|juniper|pulse\s*secure|sonicwall|check\s*point|tailscale|zerotier|nordlynx|proton|tun\d*|utun\d*|wg\d+|ipsec\d*|ppp\d*)\b",
+        @"\b(?:\w*vpn|ssl\s*vpn|fortinet|forticlient|openvpn|tap|tap-windows|wintun|wireguard|anyconnect|globalprotect|pangp|juniper|pulse\s*secure|sonicwall|check\s*point|tailscale\d*|tunnel|zerotier|nordlynx|proton|tun\d*|utun\d*|wg\d+|ipsec\d*|ppp\d*)\b",
         RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
     private static partial Regex VpnPattern();
 }

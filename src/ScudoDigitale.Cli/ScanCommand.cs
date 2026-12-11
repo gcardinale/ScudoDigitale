@@ -64,7 +64,7 @@ internal static class ScanCommand
         var gdpr = new Option<bool>("--gdpr") { Description = Strings.GdprOptionDescription };
         var nis2 = new Option<bool>("--nis2") { Description = Strings.Nis2OptionDescription };
         var answers = new Option<string>("--answers") { Description = Strings.AnswersOptionDescription, HelpName = "file" };
-        var network = new Option<string[]>("--network") { Description = Strings.NetworkOptionDescription, HelpName = "range", Arity = ArgumentArity.ZeroOrMore };
+        var network = new Option<string[]>("--network") { Description = Format(Strings.NetworkOptionDescription, NetworkSelection.MaximumPrefix, NetworkSelection.MaximumAddresses), HelpName = "range", Arity = ArgumentArity.ZeroOrMore };
         var yes = new Option<bool>("--yes") { Description = Strings.YesOptionDescription };
 
         var command = new Command("scan", Strings.ScanDescription) { mail, web, network, yes, selectors, systemDns, operatorName, role, report, profile, company, gdpr, nis2, answers };
@@ -131,10 +131,13 @@ internal static class ScanCommand
         }
 
         var localNetworks = services.LocalNetworks ?? new SystemLocalSubnetSource();
-        IReadOnlyList<LocalNetwork> networks = [];
+        IReadOnlyList<NetworkChoice> networks = [];
         if (request.Networks is { } requested)
         {
-            var (selected, problem) = NetworkSelection.Resolve([.. requested.Where(n => !string.IsNullOrWhiteSpace(n))], localNetworks.GetNetworks());
+            var (attached, readError) = ReadNetworks(localNetworks);
+            var (selected, problem) = readError is null
+                ? NetworkSelection.Resolve([.. requested.Where(n => !string.IsNullOrWhiteSpace(n))], attached)
+                : ([], readError);
             if (problem is not null)
             {
                 await error.WriteLineAsync(problem).ConfigureAwait(false);
@@ -235,8 +238,17 @@ internal static class ScanCommand
                 return NetworkNotConfirmed;
             }
 
-            notes.Add(Strings.NetworkLimitsNote);
-            report.WriteNote(Strings.NetworkLimitsNote);
+            // The question may have waited a long time: what was confirmed is the list of adapters,
+            // so if a VPN came up (or an adapter went away) in the meantime nothing runs.
+            if (Changed(networks, localNetworks) is { } changed)
+            {
+                await error.WriteLineAsync(changed).ConfigureAwait(false);
+                return NetworkNotConfirmed;
+            }
+
+            var limits = Format(Strings.NetworkLimitsNote, NetworkSelection.MaximumAddresses);
+            notes.Add(limits);
+            report.WriteNote(limits);
         }
 
         // The questions come before the checks: the user is at the keyboard now, not after a minute of DNS.
@@ -315,13 +327,18 @@ internal static class ScanCommand
         return null;
     }
 
-    /// <summary>Prints each network with its adapter and asks for one confirmation, unless <c>--yes</c> was given.</summary>
-    private static bool ConfirmNetworks(IReadOnlyList<LocalNetwork> networks, bool assumeYes, TextReader input, TextWriter output)
+    /// <summary>Prints each network with all its adapters and asks for one confirmation, unless <c>--yes</c> was given.</summary>
+    private static bool ConfirmNetworks(IReadOnlyList<NetworkChoice> networks, bool assumeYes, TextReader input, TextWriter output)
     {
         foreach (var network in networks)
         {
-            var description = network.AdapterDescription.Length == 0 || network.AdapterDescription == network.AdapterName ? string.Empty : $" ({network.AdapterDescription})";
-            output.WriteLine(Format(Strings.NetworkAdapter, network.Range, network.AdapterName, description));
+            output.WriteLine(Format(Strings.NetworkToCheck, network.Range));
+            foreach (var adapter in network.Adapters)
+            {
+                var description = adapter.AdapterDescription.Length == 0 || adapter.AdapterDescription == adapter.AdapterName ? string.Empty : $" ({adapter.AdapterDescription})";
+                output.WriteLine(Format(Strings.NetworkAdapterItem, adapter.AdapterName, description));
+            }
+
             if (network.LooksLikeVpn)
             {
                 output.WriteLine(Strings.NetworkVpnWarning);
@@ -333,10 +350,40 @@ internal static class ScanCommand
             return true;
         }
 
-        output.WriteLine(Strings.NetworkConfirm);
+        output.WriteLine(networks.Count == 1 ? Strings.NetworkConfirm : Strings.NetworkConfirmMany);
         output.Write("> ");
         var answer = input.ReadLine()?.Trim();
         return answer is not null && YesAnswers.Contains(answer, StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Reads the attached networks. Any error is turned into a message: the run stops before
+    /// anything is declared, instead of ending in a stack trace.
+    /// </summary>
+    private static (IReadOnlyList<LocalNetwork> Networks, string? Error) ReadNetworks(ILocalSubnetSource source)
+    {
+        try
+        {
+            return (source.GetNetworks(), null);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            return ([], Format(Strings.NetworkAdaptersNotRead, e.Message));
+        }
+    }
+
+    /// <summary>Reads the adapters again and returns why the run must stop if any confirmed network has different adapters now.</summary>
+    private static string? Changed(IReadOnlyList<NetworkChoice> confirmed, ILocalSubnetSource source)
+    {
+        var (attached, error) = ReadNetworks(source);
+        if (error is not null)
+        {
+            return error;
+        }
+
+        return confirmed.FirstOrDefault(c => !c.HasSameAdapters(NetworkSelection.ChoiceOf(c.Range, attached))) is { } changed
+            ? Format(Strings.NetworkChanged, changed.Range)
+            : null;
     }
 
     private static bool IsSelector(string selector)
@@ -372,7 +419,7 @@ internal static class ScanCommand
 /// <param name="AnswersFile">Value of <c>--answers</c>: the file of answers; <see langword="null"/> to ask in the terminal.</param>
 /// <param name="Networks">
 /// Values of <c>--network</c>: <see langword="null"/> when the option was not given, empty when it was
-/// given without a value (the network of the active adapter).
+/// given without a value (the only attached network that fits is proposed).
 /// </param>
 /// <param name="AssumeYes">Whether <c>--yes</c> was given: the network is not confirmed in the terminal.</param>
 internal sealed record ScanRequest(

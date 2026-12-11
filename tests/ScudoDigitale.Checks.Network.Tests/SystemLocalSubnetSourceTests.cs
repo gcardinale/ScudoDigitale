@@ -55,13 +55,23 @@ public sealed class SystemLocalSubnetSourceTests
     }
 
     [Fact]
-    public void Select_WhenTwoAdaptersShareANetwork_ShouldReturnItOnceWithTheFirstAdapter()
+    public void Select_WhenTwoAdaptersShareANetwork_ShouldReturnItForEachAdapter()
     {
+        // A VPN adapter with the same range as the Wi-Fi must not be hidden behind it.
         var subnets = Select(
         [
-            Adapter(OperationalStatus.Up, NetworkInterfaceType.Ethernet, ("192.168.1.23", 24)),
-            Adapter(OperationalStatus.Up, NetworkInterfaceType.Wireless80211, ("192.168.1.40", 24)),
+            Adapter(OperationalStatus.Up, NetworkInterfaceType.Wireless80211, ("192.168.1.23", 24)),
+            new AdapterInfo("Ethernet 3", "TAP-Windows Adapter V9", OperationalStatus.Up, NetworkInterfaceType.Ethernet, [new UnicastInfo(IPAddress.Parse("192.168.1.200"), 24)]),
         ]);
+
+        Assert.Equal(["192.168.1.0/24", "192.168.1.0/24"], subnets.Select(s => s.Range.ToString()));
+        Assert.Equal(["Wi-Fi", "Ethernet 3"], subnets.Select(s => s.AdapterName));
+    }
+
+    [Fact]
+    public void Select_WhenOneAdapterHasTwoAddressesInANetwork_ShouldReturnItOnce()
+    {
+        var subnets = Select([Adapter(OperationalStatus.Up, NetworkInterfaceType.Ethernet, ("192.168.1.23", 24), ("192.168.1.24", 24))]);
 
         Assert.Equal("Ethernet", Assert.Single(subnets).AdapterName);
     }
@@ -90,7 +100,7 @@ public sealed class SystemLocalSubnetSourceTests
         var subnets = new SystemLocalSubnetSource().GetNetworks();
 
         Assert.All(subnets, s => Assert.InRange(s.Range.PrefixLength, 1, 32));
-        Assert.Equal(subnets.Count, subnets.Select(s => s.Range).Distinct().Count());
+        Assert.Equal(subnets.Count, subnets.Distinct().Count());
         Assert.DoesNotContain(subnets, s => s.Range.ToString().StartsWith("127.", StringComparison.Ordinal));
     }
 

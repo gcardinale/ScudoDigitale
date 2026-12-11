@@ -29,6 +29,10 @@ public sealed class LocalNetworkTests
     [InlineData("Tailscale", "Tailscale Tunnel")]
     [InlineData("Ethernet 6", "Wintun Userspace Tunnel")]
     [InlineData("Company VPN", "")]
+    [InlineData("ProtonVPN", "ProtonVPN Tunnel")]
+    [InlineData("Ethernet 7", "NordVPN")]
+    [InlineData("tailscale0", "")]
+    [InlineData("Ethernet 8", "Some Vendor Tunnel")]
     public void LooksLikeVpn_WhenNameOrDescriptionIsOfAVpnClient_ShouldBeTrue(string name, string description)
     {
         Assert.True(Network(name, description).LooksLikeVpn);

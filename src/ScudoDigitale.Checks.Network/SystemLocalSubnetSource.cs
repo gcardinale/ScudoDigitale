@@ -43,14 +43,17 @@ public sealed class SystemLocalSubnetSource : ILocalSubnetSource
     /// prefix is unknown, and a <c>/0</c> network would make every private range look local.
     /// </summary>
     /// <param name="adapters">The adapters as the system describes them.</param>
-    /// <returns>The networks in the order found; a network seen on two adapters keeps the first.</returns>
+    /// <returns>
+    /// The networks in the order found. A network seen on two adapters is returned once for each, so
+    /// that a VPN adapter with the same range as the Wi-Fi is not hidden behind it.
+    /// </returns>
     internal static IReadOnlyList<LocalNetwork> Select(IEnumerable<AdapterInfo> adapters) =>
         adapters
             .Where(a => a.Status == OperationalStatus.Up && !ExcludedTypes.Contains(a.Type))
             .SelectMany(a => a.Addresses
                 .Where(u => u.Address.AddressFamily == AddressFamily.InterNetwork && u.PrefixLength is > 0 and <= 32)
                 .Select(u => new LocalNetwork(Ipv4Range.FromAddress(u.Address, u.PrefixLength), a.Name, a.Description)))
-            .DistinctBy(n => n.Range)
+            .Distinct()
             .ToArray();
 
     private static AdapterInfo Describe(NetworkInterface adapter) =>

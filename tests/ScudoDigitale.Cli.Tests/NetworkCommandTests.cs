@@ -34,7 +34,8 @@ public sealed class NetworkCommandTests
 
         Assert.Equal(0, exitCode);
         Assert.Empty(error);
-        Assert.Contains("Network to check: 192.168.1.0/24, attached through the adapter \"Wi-Fi\" (Intel(R) Wi-Fi 6E AX211).", output, StringComparison.Ordinal);
+        Assert.Contains("Network to check: 192.168.1.0/24. Adapters of this computer on it:\n  - \"Wi-Fi\" (Intel(R) Wi-Fi 6E AX211)\nCheck this network?", Normalize(output), StringComparison.Ordinal);
+        Assert.DoesNotContain("Realtek", output, StringComparison.Ordinal);
         Assert.Contains("Answer yes only if it is yours or you are authorized to check it. [y/N]", output, StringComparison.Ordinal);
         Assert.DoesNotContain("WARNING", output, StringComparison.Ordinal);
         Assert.Contains("Checking 192.168.1.0/24 (Local network, 1 checks)", output, StringComparison.Ordinal);
@@ -53,9 +54,9 @@ public sealed class NetworkCommandTests
         var (exitCode, output, _) = await RunAsync(attached, [check], "sì\n", "scan", "--network");
 
         Assert.Equal(0, exitCode);
-        var text = output.Replace("\r\n", "\n", StringComparison.Ordinal);
+        var text = Normalize(output);
         Assert.Contains(
-            "Rete da controllare: 10.212.134.0/24, collegata tramite la scheda «Ethernet 3» (Fortinet SSL VPN Virtual Ethernet Adapter).\n  ATTENZIONE: questa scheda sembra una VPN.",
+            "Rete da controllare: 10.212.134.0/24. Schede di questo computer su questa rete:\n  - «Ethernet 3» (Fortinet SSL VPN Virtual Ethernet Adapter)\n  ATTENZIONE: una scheda su questa rete sembra una VPN.",
             text,
             StringComparison.Ordinal);
         Assert.True(text.IndexOf("ATTENZIONE", StringComparison.Ordinal) < text.IndexOf("[s/N]", StringComparison.Ordinal));
@@ -109,8 +110,8 @@ public sealed class NetworkCommandTests
         Assert.Equal(0, input.Reads);
         Assert.DoesNotContain("[y/N]", output, StringComparison.Ordinal);
         // A description equal to the name is not repeated.
-        Assert.Contains("attached through the adapter \"wg0\".", output, StringComparison.Ordinal);
-        Assert.Contains("WARNING: this adapter looks like a VPN.", output, StringComparison.Ordinal);
+        Assert.Contains("  - \"wg0\"\n", Normalize(output), StringComparison.Ordinal);
+        Assert.Contains("WARNING: an adapter on this network looks like a VPN.", output, StringComparison.Ordinal);
         Assert.Single(check.Targets);
     }
 
@@ -221,7 +222,8 @@ public sealed class NetworkCommandTests
     {
         // The guard reads the adapters again before the check: the choice made at the start does not authorize it.
         var check = new ActiveNetworkCheck();
-        var attached = new FakeNetworks(("192.168.1.0/24", "Wi-Fi", string.Empty)) { OnlyFirstRead = true };
+        // Read 1: selection; read 2: the check after the confirmation; read 3: the guard, when the computer has left.
+        var attached = new FakeNetworks(("192.168.1.0/24", "Wi-Fi", string.Empty)) { ChangeAfterReads = 2 };
 
         using var culture = new UiCulture("en-US");
         var (exitCode, output, _) = await RunAsync(attached, [check], "y\n", "scan", "--network", "192.168.1.0/24");
@@ -229,7 +231,119 @@ public sealed class NetworkCommandTests
         Assert.Equal(0, exitCode);
         Assert.Empty(check.Targets);
         Assert.Contains("-- NET-TEST-001", output, StringComparison.Ordinal);
-        Assert.True(attached.Reads >= 2);
+        Assert.True(attached.Reads >= 3);
+    }
+
+    [Fact]
+    public async Task Scan_WhenVpnSharesTheRangeOfTheWifi_ShouldListBothAdaptersAndWarn()
+    {
+        // The VPN is listed after the Wi-Fi: it must not be hidden behind it (independent review, 11/12/2026).
+        var check = new ActiveNetworkCheck();
+        var attached = new FakeNetworks(("192.168.1.0/24", "Wi-Fi", string.Empty), ("192.168.1.0/24", "Ethernet 3", "TAP-Windows Adapter V9"));
+
+        using var culture = new UiCulture("en-US");
+        var (exitCode, output, _) = await RunAsync(attached, [check], "y\n", "scan", "--network");
+
+        Assert.Equal(0, exitCode);
+        Assert.Contains("  - \"Wi-Fi\"\n  - \"Ethernet 3\" (TAP-Windows Adapter V9)\n  WARNING:", Normalize(output), StringComparison.Ordinal);
+        Assert.Equal(["Network:192.168.1.0/24"], check.Targets);
+    }
+
+    [Fact]
+    public async Task Scan_WhenAVpnHoldsPartOfTheRequestedNetwork_ShouldListItAndWarn()
+    {
+        var attached = new FakeNetworks(("192.168.1.0/24", "Wi-Fi", string.Empty), ("192.168.1.128/25", "ProtonVPN", string.Empty), ("192.168.2.0/24", "OpenVPN", string.Empty));
+
+        using var culture = new UiCulture("en-US");
+        var (_, output, _) = await RunAsync(attached, [], "y\n", "scan", "--network", "192.168.1.0/24");
+
+        Assert.Contains("  - \"Wi-Fi\"\n  - \"ProtonVPN\"\n  WARNING:", Normalize(output), StringComparison.Ordinal);
+        Assert.DoesNotContain("OpenVPN", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Scan_WhenAVpnComesUpWhileTheQuestionWaits_ShouldCheckNothing()
+    {
+        var check = new ActiveNetworkCheck();
+        var attached = new FakeNetworks(("192.168.1.0/24", "Wi-Fi", string.Empty))
+        {
+            ChangeAfterReads = 1,
+            Later = [("192.168.1.0/24", "Wi-Fi", string.Empty), ("192.168.1.0/24", "Ethernet 3", "Fortinet SSL VPN Virtual Ethernet Adapter")],
+        };
+
+        using var culture = new UiCulture("en-US");
+        var (exitCode, _, error) = await RunAsync(attached, [check], "y\n", "scan", "--network", "192.168.1.0/24");
+
+        Assert.Equal(ScanCommand.NetworkNotConfirmed, exitCode);
+        Assert.Contains("The adapters on 192.168.1.0/24 changed after the confirmation: nothing was checked.", error, StringComparison.Ordinal);
+        Assert.Empty(check.Targets);
+    }
+
+    [Fact]
+    public async Task Scan_WhenTheAdapterGoesAwayWhileTheQuestionWaits_ShouldCheckNothing()
+    {
+        var check = new ActiveNetworkCheck();
+        var attached = new FakeNetworks(("192.168.1.0/24", "Wi-Fi", string.Empty)) { ChangeAfterReads = 1 };
+
+        using var culture = new UiCulture("en-US");
+        var (exitCode, _, error) = await RunAsync(attached, [check], "y\n", "scan", "--network");
+
+        Assert.Equal(ScanCommand.NetworkNotConfirmed, exitCode);
+        Assert.Contains("changed after the confirmation", error, StringComparison.Ordinal);
+        Assert.Empty(check.Targets);
+    }
+
+    [Fact]
+    public async Task Scan_WhenSeveralNetworksAreConfirmed_ShouldAskInThePlural()
+    {
+        var attached = new FakeNetworks(("10.0.0.0/16", "Ethernet", string.Empty));
+
+        using var culture = new UiCulture("it-IT");
+        var (exitCode, output, _) = await RunAsync(attached, [], "s\n", "scan", "--network", "10.0.1.0/24", "--network", "10.0.3.0/24");
+
+        Assert.Equal(0, exitCode);
+        Assert.Contains("Controllare queste reti?", output, StringComparison.Ordinal);
+        Assert.Contains("al massimo 1024 indirizzi", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Scan_WhenAdaptersCannotBeRead_ShouldSaySoInsteadOfCrashing()
+    {
+        var check = new ActiveNetworkCheck();
+
+        using var culture = new UiCulture("en-US");
+        var (exitCode, output, error) = await RunAsync(new FakeNetworks { ChangeAfterReads = 0, Failure = new InvalidOperationException("adapters unavailable") }, [check], "y\n", "scan", "--network");
+
+        Assert.Equal(ScanCommand.InvalidInput, exitCode);
+        Assert.Equal("The network adapters of this computer could not be read: adapters unavailable", error.Trim());
+        Assert.Empty(output);
+        Assert.Empty(check.Targets);
+    }
+
+    [Fact]
+    public async Task Scan_WhenAdaptersCannotBeReadAfterTheConfirmation_ShouldCheckNothing()
+    {
+        var check = new ActiveNetworkCheck();
+        var attached = new FakeNetworks(("192.168.1.0/24", "Wi-Fi", string.Empty)) { ChangeAfterReads = 1, Failure = new InvalidOperationException("adapters unavailable") };
+
+        using var culture = new UiCulture("en-US");
+        var (exitCode, _, error) = await RunAsync(attached, [check], "y\n", "scan", "--network");
+
+        Assert.Equal(ScanCommand.NetworkNotConfirmed, exitCode);
+        Assert.Contains("could not be read: adapters unavailable", error, StringComparison.Ordinal);
+        Assert.Empty(check.Targets);
+    }
+
+    [Fact]
+    public async Task Help_WhenAsked_ShouldDescribeNetworkWithTheLimitsOfTheGuard()
+    {
+        using var culture = new UiCulture("en-US");
+        using var output = new StringWriter(CultureInfo.InvariantCulture);
+        await CliApp.RunAsync(["scan", "--help"], output, TextWriter.Null, Services(new FakeNetworks(), null, new StringReader(string.Empty)), TestContext.Current.CancellationToken);
+
+        var help = string.Join(' ', output.ToString().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        Assert.Contains("the only attached network that is private and at most /22 is proposed", help, StringComparison.Ordinal);
+        Assert.Contains("at most /22 (1024 addresses)", help, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -266,6 +380,8 @@ public sealed class NetworkCommandTests
         Assert.Contains("Checking 192.168.1.0/24 (Local network, 0 checks)", output.ToString(), StringComparison.Ordinal);
     }
 
+    private static string Normalize(string text) => text.Replace("\r\n", "\n", StringComparison.Ordinal);
+
     private static Task<(int ExitCode, string Output, string Error)> RunAsync(FakeNetworks attached, ICheck[] checks, string input, params string[] args) =>
         RunAsync(attached, checks, new StringReader(input), args);
 
@@ -283,20 +399,33 @@ public sealed class NetworkCommandTests
     private static CliServices Services(FakeNetworks attached, Func<IReadOnlyList<ICheck>>? networkChecks, TextReader input) =>
         new(_ => [], _ => [], _ => null, () => Now, () => "tester", input, attached, networkChecks);
 
-    /// <summary>Attached networks; with <see cref="OnlyFirstRead"/> the computer leaves them after the first read.</summary>
+    /// <summary>
+    /// Attached networks. After <see cref="ChangeAfterReads"/> reads the computer has <see cref="Later"/>
+    /// instead (none by default), or fails with <see cref="Failure"/> when it is set.
+    /// </summary>
     private sealed class FakeNetworks(params (string Range, string Name, string Description)[] networks) : ILocalSubnetSource
     {
-        public bool OnlyFirstRead { get; init; }
+        public int ChangeAfterReads { get; init; } = int.MaxValue;
+
+        public (string Range, string Name, string Description)[] Later { get; init; } = [];
+
+        public Exception? Failure { get; init; }
 
         public int Reads { get; private set; }
 
         public IReadOnlyList<LocalNetwork> GetNetworks()
         {
             Reads++;
-            return OnlyFirstRead && Reads > 1
-                ? []
-                : [.. networks.Select(n => new LocalNetwork(Ipv4Range.TryParse(n.Range, out var range) ? range : throw new ArgumentException(n.Range), n.Name, n.Description))];
+            if (Reads <= ChangeAfterReads)
+            {
+                return Build(networks);
+            }
+
+            return Failure is null ? Build(Later) : throw Failure;
         }
+
+        private static LocalNetwork[] Build((string Range, string Name, string Description)[] list) =>
+            [.. list.Select(n => new LocalNetwork(Ipv4Range.TryParse(n.Range, out var range) ? range : throw new ArgumentException(n.Range), n.Name, n.Description))];
     }
 
     /// <summary>An input that records whether anything was read from it.</summary>

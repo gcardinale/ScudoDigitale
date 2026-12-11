@@ -21,8 +21,9 @@ namespace ScudoDigitale.Checks.Network;
 public interface ILocalSubnetSource
 {
     /// <summary>
-    /// Returns the networks of the adapters that are up, each with the first adapter found on it,
-    /// without duplicate networks. Adapters that the system reports as loopback, tunnel or
+    /// Returns the networks of the adapters that are up, each with its adapter. The same network is
+    /// returned once for every adapter attached to it, because the operator must see all of them: a
+    /// VPN adapter can have the same range as the Wi-Fi. Adapters that the system reports as loopback, tunnel or
     /// point-to-point are left out. Many VPN clients present an adapter of another type
     /// (FortiClient and OpenVPN TAP as Ethernet, WireGuard with a type .NET does not name), and
     /// those are NOT left out: their name is what the operator is shown (ADR-009).
