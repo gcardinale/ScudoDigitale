@@ -7,6 +7,8 @@
 
 > Change of 11/12/2026 (decided by Gaetano Cardinale): **v0.3 wireless moves to v1.1**. On 11/12 v0.2 still had discovery, ports, services and UPnP to do, and v1.0 needs CVE matching and a review by 15/12/2026: the four remaining days cannot hold Wi-Fi and Bluetooth as well. v1.0 ships with email, websites, local network, CVE and questionnaires.
 
+> Change of 15/12/2026 (decided by Gaetano Cardinale): **v1.0 moves to January 2027.** Beta 0.2 came out on 11/12, but the CVE matching has not been started and v1.0 does not ship without it and without its review. The exact date is set in early January; the dates of 15/12/2026 below are the original plan.
+
 ## Calendar
 | Date | Milestone | Done when |
 |---|---|---|
@@ -16,7 +18,8 @@
 | 27/11/2026 | checkpoint 2 | v0.1 complete (email, website, GDPR/NIS2, reports) with coverage >90%; if not, cut now |
 | 29/11/2026 | release candidate | executables for Windows, Linux and macOS, SHA-256, tested on a clean PC, release page and download page ready |
 | **01/12/2026** | **beta 0.1 published** | GitHub pre-release downloadable (latest 04/12/2026) |
-| 01/12 → 15/12/2026 | v0.2, v1.0 | network, CVE, review and final release (wireless moved to v1.1 on 11/12/2026) |
+| **11/12/2026** | **beta 0.2 published** | local network, GitHub pre-release downloadable |
+| January 2027 (was 15/12/2026) | v1.0 | CVE, review and final release (wireless moved to v1.1 on 11/12/2026) |
 
 ## Day-by-day plan (actual working days)
 | Days | Release | Content | In parallel | Done when |
@@ -55,7 +58,7 @@ Already moved (11/12/2026): Wi-Fi and Bluetooth (the whole v0.3). If still late,
 - [x] `Cli`: questionnaires (`--profile`, `--company`, `--gdpr`, `--nis2`, `--answers`) (25/11/2026)
 - [x] Release workflow: single-file executables for Windows, Linux, macOS x64 and arm64 (Apple Silicon, added because it is most Macs today), SHA-256, draft pre-release (28/11/2026)
 - [x] v0.1 passive, published as beta 0.1 (01/12/2026)
-- [ ] v0.2 network: content fixed by [ADR-009](decisions/ADR-009-local-network-scope-and-v0.2-content.md) (09/12/2026); CVE matching (NVD by CPE, KEV, EPSS) moved to v1.0
+- [x] v0.2 network: content fixed by [ADR-009](decisions/ADR-009-local-network-scope-and-v0.2-content.md) (09/12/2026); CVE matching (NVD by CPE, KEV, EPSS) moved to v1.0
   - [x] `LocalNetworkScopeGuard`: private range, at most /22, inside the network of an adapter that is up (09/12/2026)
   - [x] CLI `scan --network [range]` and `--yes`: guard wired in, adapter shown and confirmed, VPN warning, overlapping ranges merged, at most 1024 addresses per run (11/12/2026)
   - [x] discovery: TCP connect + ARP table, `NET-DISC-001` (11/12/2026)
@@ -63,6 +66,6 @@ Already moved (11/12/2026): Wi-Fi and Bluetooth (the whole v0.3). If still late,
   - [x] ports and risky services: `NET-PORT-001`, `NET-SVC-001` (11/12/2026, ADR-011)
   - [x] names (mDNS, SSDP), service greetings and HTTP `Server`, UPnP IGD read-only: `NET-UPNP-001` (11/12/2026, ADR-012)
   - [x] independent review of the whole branch and its fixes (11/12/2026)
-  - [ ] merge into `main` and tag `v0.2.0`
+  - [x] merged into `main`, published as beta 0.2 with tag `v0.2.0-beta` (11/12/2026)
 - [ ] ~~v0.3 wireless~~ moved to v1.1 (11/12/2026)
-- [ ] v1.0 public (by 15/12/2026)
+- [ ] v1.0 public (January 2027, was 15/12/2026)
