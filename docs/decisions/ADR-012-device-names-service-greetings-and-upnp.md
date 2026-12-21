@@ -4,7 +4,7 @@
 ## Context
 ADR-009 put in v0.2 the discovery by name (SSDP, mDNS), the reading of service greetings and of the HTTP `Server` header, and UPnP IGD with read-only actions. It also set the rule that every address a check contacts lies inside the authorized range, including the addresses learned from SSDP, mDNS and UPnP `LOCATION`.
 
-SSDP and mDNS normally use multicast groups (239.255.255.250, 224.0.0.251), which are outside any range. A test on the author's network, from Windows, on 11/12/2026:
+SSDP and mDNS normally use multicast groups (239.255.255.250, 224.0.0.251), which are outside any range. A test on a real network, from Windows, on 11/12/2026:
 - SSDP search sent to the multicast group: **no answer**. The answers come from the addresses of the devices, not from the group asked, and the firewall of the system drops them;
 - SSDP search sent to each device: the router answered;
 - mDNS question for the reverse name, sent to each device: **7 names** (two Macs, a NAS, an iPhone, two printers, an access control reader).
@@ -33,7 +33,7 @@ SSDP and mDNS normally use multicast groups (239.255.255.250, 224.0.0.251), whic
 - ✅ Names, models and versions turn a list of addresses into a list of recognizable devices, and the versions are ready for CVE matching.
 - ✅ Every packet stays inside the authorized range, which a test pins for every check.
 - ⚠️ A router that answers SSDP only on the multicast group is not seen, and `NET-UPNP-001` would pass on it. The routers tried answer searches sent to them (miniupnpd does).
-- ⚠️ Windows computers do not answer mDNS questions sent to them: on the author's network three Windows computers had no name. NetBIOS names come after v1.0.
+- ⚠️ Windows computers do not answer mDNS questions sent to them: on a real network three Windows computers had no name. NetBIOS names come after v1.0.
 - ⚠️ A shared run (sweep, port scan, names) started by one check goes on, and is reused by the others, even if the computer leaves the network meanwhile: see ADR-009.
 - ⚠️ Whether FTP requires TLS is not checked: it would need a command (`FEAT`), not only the greeting.
 - ⚠️ A greeting may contain text written by the owner of the device (a Telnet banner with a company name, a serial number). It goes only into the report of the person running the check.
