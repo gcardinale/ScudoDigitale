@@ -4,7 +4,7 @@
 ## Context
 `NET-DISC-001` lists the devices on the local network with their hardware (MAC) address. An owner recognizes a device more easily by its maker ("Vodafone", "Konica Minolta", "Apple") than by six bytes. The maker is read from the first 24, 28 or 36 bits of the address, which the IEEE Registration Authority assigns to companies and publishes in three lists: MA-L (`oui.csv`), MA-M (`mam.csv`) and MA-S (`oui36.csv`).
 
-On 11/12/2026 the MA-L list had 40,678 entries (3.9 MB). Looked up by hand, it named the maker of 10 of the 11 non-randomized devices of the author's home network; the eleventh belongs to an MA-M or MA-S block, which the MA-L list only marks as "IEEE Registration Authority".
+On 11/12/2026 the MA-L list had 40,678 entries (3.9 MB). Looked up by hand, it named the maker of 10 of the 11 non-randomized devices of a real network; the eleventh belongs to an MA-M or MA-S block, which the MA-L list only marks as "IEEE Registration Authority".
 
 Two questions were open:
 - **Distribution.** The repository and the executables are public. Whether the IEEE terms allow the lists to be redistributed had not been checked. In the EU a database can be protected even when it only holds company names (the sui generis right of Directive 96/9/EC).
